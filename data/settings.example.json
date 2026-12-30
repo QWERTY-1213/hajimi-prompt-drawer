@@ -1,0 +1,13 @@
+{
+  "dockRight": true,
+  "alwaysOnTop": true,
+  "autoCollapseAfterCopy": false,
+  "autoCollapseAfterPaste": true,
+  "autoCopyIncomingMobile": true,
+  "watchFeishuInbox": false,
+  "drawerWidth": 480,
+  "pillTopRatio": 0.34,
+  "lanPort": 18765,
+  "feishuInboxPath": "",
+  "nodeExePath": "node"
+}

@@ -1,0 +1,191 @@
+name: CI & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Build & Verify (Windows)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Build, seed curated prompts, and run test suite (skip live social fetch)
+        shell: pwsh
+        run: .\build.ps1 -Test -Offline
+
+  build-release:
+    name: Build & Verify Release Archives (Read-Only)
+    needs: ci
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Package and verify dual Windows x64 archives
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = $env:RELEASE_TAG
+          if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$') {
+            throw "Unsupported release tag format: $tag"
+          }
+          .\build.ps1 -Package -Offline -Version $tag
+
+      - name: Upload verified release bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle
+          path: |
+            release/hajimi-prompt-drawer-*-win-x64-framework-dependent.zip
+            release/hajimi-prompt-drawer-*-win-x64-standalone.zip
+            release/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-release:
+    name: Publish GitHub Release (Write-Scoped)
+    needs: build-release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified release bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: release-bundle
+          path: release
+
+      - name: Verify checksums and publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = $env:RELEASE_TAG
+          if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$') {
+            throw "Unsupported release tag format: $tag"
+          }
+
+          $expectedNames = @(
+            "hajimi-prompt-drawer-$tag-win-x64-framework-dependent.zip",
+            "hajimi-prompt-drawer-$tag-win-x64-standalone.zip",
+            "SHA256SUMS.txt"
+          )
+          $files = $expectedNames | ForEach-Object { "release/$_" }
+          foreach ($f in $files) {
+            if (-not (Test-Path -LiteralPath $f)) { throw "Expected release artifact missing: $f" }
+          }
+
+          # Re-verify SHA256SUMS.txt exact filename set and hashes against downloaded archives before publishing
+          $expectedZips = @(
+            "hajimi-prompt-drawer-$tag-win-x64-framework-dependent.zip",
+            "hajimi-prompt-drawer-$tag-win-x64-standalone.zip"
+          )
+          $sumLines = [System.IO.File]::ReadAllLines("release/SHA256SUMS.txt", [System.Text.Encoding]::UTF8) | Where-Object { $_ -match '\S' }
+          if ($sumLines.Count -ne $expectedZips.Count) { throw "Expected $($expectedZips.Count) checksum entries, got $($sumLines.Count)" }
+          $seenFiles = @()
+          foreach ($line in $sumLines) {
+            if ($line -notmatch '^([0-9a-f]{64})\s+(.+)$') { throw "Malformed SHA256SUMS line: $line" }
+            $expectedHash = $Matches[1].ToLowerInvariant()
+            $fileName = $Matches[2].Trim()
+            if ($expectedZips -notcontains $fileName) { throw "Unexpected file in SHA256SUMS.txt: $fileName" }
+            if ($seenFiles -contains $fileName) { throw "Duplicate file in SHA256SUMS.txt: $fileName" }
+            $seenFiles += $fileName
+            $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath "release/$fileName").Hash.ToLowerInvariant()
+            if ($actualHash -ne $expectedHash) {
+              throw "SHA256 mismatch for ${fileName}: expected $expectedHash, got $actualHash"
+            }
+          }
+
+          $bt = [char]96
+          $notesLines = @(
+            "## 哈吉米提示词抽屉 $tag",
+            "",
+            "### 下载选择",
+            "- **免装环境绿色版（推荐新手）**：${bt}hajimi-prompt-drawer-$tag-win-x64-standalone.zip${bt} — 内含 .NET 8 Windows 运行时与 44 条初始精选词库，解压到用户可写目录后双击 ${bt}启动提示词抽屉.vbs${bt} 即可使用。",
+            "- **轻量版（本机已装 .NET 8 Desktop Runtime）**：${bt}hajimi-prompt-drawer-$tag-win-x64-framework-dependent.zip${bt} — 体积仅数百 KB，同样预置 44 条初始精选词库。",
+            "",
+            "> 注：如需使用内置的「抖音 / B站链接提取」功能，需本机安装 Node.js >= 18（已入 ${bt}PATH${bt}，或在 ${bt}data/settings.json${bt} 指定 ${bt}nodeExePath${bt}）。",
+            "",
+            "### 校验和",
+            "详见附件 ${bt}SHA256SUMS.txt${bt}（可用于核对下载完整性）。"
+          )
+
+          $notesFile = "release/release-notes.md"
+          [System.IO.File]::WriteAllLines($notesFile, $notesLines, [System.Text.UTF8Encoding]::new($false))
+
+          $viewOut = (& gh release view $tag --repo $env:GH_REPO 2>&1 | Out-String)
+          $viewExit = $LASTEXITCODE
+          $createdAsDraft = $false
+          if ($viewExit -eq 0) {
+            & gh release upload $tag @files --repo $env:GH_REPO --clobber
+            if ($LASTEXITCODE -ne 0) { throw "gh release upload failed with exit code $LASTEXITCODE" }
+          } elseif ($viewOut -match 'release not found') {
+            # Create as draft first so partial uploads are never publicly exposed
+            & gh release create $tag @files --repo $env:GH_REPO --draft --title "哈吉米提示词抽屉 $tag" --notes-file $notesFile
+            if ($LASTEXITCODE -ne 0) { throw "gh release create (draft) failed with exit code $LASTEXITCODE" }
+            $createdAsDraft = $true
+          } else {
+            throw "gh release view failed unexpectedly (exit=$viewExit): $viewOut"
+          }
+
+          # Post-upload verification: assert all 3 expected assets exist AND match exact byte sizes
+          $assetsJson = (& gh release view $tag --repo $env:GH_REPO --json assets 2>&1 | Out-String)
+          if ($LASTEXITCODE -ne 0) { throw "Post-upload release verify failed: $assetsJson" }
+          $remoteByName = @{}
+          foreach ($a in ($assetsJson | ConvertFrom-Json).assets) {
+            $remoteByName[$a.name] = [long]$a.size
+          }
+          foreach ($name in $expectedNames) {
+            if (-not $remoteByName.ContainsKey($name)) {
+              throw "Release $tag is missing expected asset: $name"
+            }
+            $localSize = (Get-Item -LiteralPath "release/$name").Length
+            if ($remoteByName[$name] -ne $localSize) {
+              throw "Asset size mismatch for ${name}: remote=$($remoteByName[$name]) vs local=$localSize"
+            }
+          }
+
+          if ($createdAsDraft) {
+            & gh release edit $tag --repo $env:GH_REPO --draft=false
+            if ($LASTEXITCODE -ne 0) { throw "gh release publish (undraft) failed with exit code $LASTEXITCODE" }
+          }
+          Write-Host "Verified all 3 assets (names + exact byte sizes) published on GitHub Release ${tag}."

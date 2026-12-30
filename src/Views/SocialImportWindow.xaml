@@ -1,0 +1,104 @@
+<Window x:Class="PromptDrawer.Views.SocialImportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="抖音 / B站提示词提取"
+        Width="620" Height="690"
+        MinWidth="500" MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        Background="#131314"
+        Foreground="#E3E3E3"
+        FontFamily="Microsoft YaHei UI"
+        ResizeMode="CanResizeWithGrip">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock Text="🎬 抖音 / B站提示词直采提取" FontSize="16" FontWeight="Bold"/>
+            <TextBlock Text="贴入 B站链接 / BV号 或 抖音分享口令，自动拉取视频简介、置顶/高赞评论里的提示词正文。"
+                       Foreground="{StaticResource TextSecondary}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <Grid Grid.Row="1" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="LinkInputBox" Grid.Column="0" Style="{StaticResource DarkTextBox}"
+                     Height="60" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"/>
+            <Button Grid.Column="1" Content="📋 粘贴" Style="{StaticResource PillBtn}" Margin="6,0,0,0" VerticalAlignment="Stretch" Click="PasteLinkBtn_Click"/>
+            <Button x:Name="ExtractBtn" Grid.Column="2" Content="🔍 开始提取" Style="{StaticResource PrimaryBtn}" Margin="6,0,0,0" Padding="14,0" VerticalAlignment="Stretch" Click="ExtractBtn_Click"/>
+        </Grid>
+
+        <TextBlock x:Name="ExtractStatusText" Grid.Row="2" Text="等待输入链接…" Foreground="#9AA7BE" FontSize="12" Margin="0,0,0,8" TextWrapping="Wrap"/>
+
+        <Grid Grid.Row="3" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="210"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                <TextBlock Text="保存标题" Foreground="{StaticResource TextSecondary}" FontSize="11.5" Margin="0,0,0,3"/>
+                <TextBox x:Name="TitleBox" Style="{StaticResource DarkTextBox}" TextChanged="ContentOrTitle_TextChanged"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1">
+                <TextBlock Text="切换提取片段（简介/热评）" Foreground="{StaticResource TextSecondary}" FontSize="11.5" Margin="0,0,0,3"/>
+                <ComboBox x:Name="CandidateCombo" Height="33" VerticalContentAlignment="Center" SelectionChanged="CandidateCombo_SelectionChanged"/>
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="4" Margin="0,0,0,8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid Grid.Row="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="210"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                    <TextBlock Text="目标分类（已自动归类，可改选）" Foreground="{StaticResource TextSecondary}" FontSize="11.5" Margin="0,0,0,3"/>
+                    <ComboBox x:Name="CategoryCombo" Height="31" VerticalContentAlignment="Center" SelectionChanged="CategoryCombo_SelectionChanged"/>
+                </StackPanel>
+                <Border Grid.Column="1" Background="#1A1B1E" BorderBrush="#2D2F33" BorderThickness="1" CornerRadius="7" Padding="9,6" VerticalAlignment="Bottom" MinHeight="31">
+                    <TextBlock x:Name="AutoClassifyHintText" Text="提取后自动按内容归类" Foreground="#A8C7FA" FontSize="11.5" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                </Border>
+            </Grid>
+            <CheckBox x:Name="SplitMultiCheck" Grid.Row="1" Margin="0,8,0,0"
+                      Visibility="Collapsed"
+                      Foreground="#A8C7FA" FontSize="12"
+                      Checked="SplitMultiCheck_Toggled" Unchecked="SplitMultiCheck_Toggled">
+                <TextBlock x:Name="SplitMultiCheckText" TextWrapping="Wrap"/>
+            </CheckBox>
+        </Grid>
+
+        <Grid Grid.Row="5" Margin="0,0,0,10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Text="提取结果（可自由删减无关口水话后保存）" Foreground="{StaticResource TextSecondary}" FontSize="11.5" Margin="0,0,0,4"/>
+            <TextBox x:Name="ResultContentBox" Grid.Row="1" Style="{StaticResource DarkTextBox}"
+                     AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                     VerticalContentAlignment="Top" FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI" FontSize="12"
+                     TextChanged="ContentOrTitle_TextChanged"/>
+        </Grid>
+
+        <DockPanel Grid.Row="6">
+            <Button Content="关闭" Style="{StaticResource PillBtn}" Width="80" IsCancel="True"/>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="📋 仅复制正文" Style="{StaticResource PillBtn}" Padding="11,7" Margin="0,0,8,0" Click="CopyOnlyBtn_Click"/>
+                <Button Content="💾 存进提示词抽屉" Style="{StaticResource PrimaryBtn}" Padding="14,7" Click="SaveToDrawerBtn_Click"/>
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

@@ -1,0 +1,23 @@
+Third-Party Software Notices
+============================
+
+Hajimi PromptDrawer source code and curated prompt templates are licensed under
+the MIT License (see LICENSE).
+
+1. Source Repository Dependencies
+---------------------------------
+- C# / WPF application (`src/PromptDrawer.csproj`): Zero third-party NuGet packages.
+  Built directly against Microsoft .NET 8 SDK / Windows Desktop SDK.
+- Node.js scripts (`scripts/seed-prompts.mjs`, `scripts/extract-social.mjs`,
+  `tests/test-prompt-drawer.mjs`): Zero third-party npm packages.
+  Uses only Node.js built-in modules.
+
+2. Standalone Release Archive (`*-win-x64-standalone.zip`)
+----------------------------------------------------------
+The standalone Windows release archive bundles the Microsoft .NET 8 Runtime and
+.NET 8 Windows Desktop Runtime (WPF / Windows Forms) produced by `dotnet publish --self-contained true`.
+
+- Component: .NET Runtime & WPF / Windows Desktop Runtime
+- Upstream: https://github.com/dotnet/runtime , https://github.com/dotnet/wpf
+- Copyright: Copyright (c) .NET Foundation and Contributors
+- License: MIT License (https://github.com/dotnet/runtime/blob/main/LICENSE.TXT)

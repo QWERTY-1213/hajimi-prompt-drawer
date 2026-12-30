@@ -1,0 +1,26 @@
+# Build & release artifacts
+bin/
+src/bin/
+src/obj/
+release/
+release.prev/
+.release-staging-*/
+*.zip
+*.pdb
+
+# Local runtime prompt data & backups (deny everything under data/ except example config)
+data/*
+!data/settings.example.json
+
+# Exported markdown snapshots
+提示词库导出_*.md
+
+# IDE / OS / logs
+.vs/
+*.user
+*.suo
+*.log
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini
