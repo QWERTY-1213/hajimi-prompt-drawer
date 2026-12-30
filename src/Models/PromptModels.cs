@@ -26,6 +26,8 @@ public sealed class PromptItem : INotifyPropertyChanged
     private string _copyFeedback = string.Empty;
     private bool _isSelectedForCompose;
     private int _composeSelectOrder;
+    private string _searchMatchBadge = string.Empty;
+    private string _searchMatchReason = string.Empty;
 
     [JsonPropertyName("id")]
     public string Id { get => _id; set => SetField(ref _id, value); }
@@ -141,6 +143,34 @@ public sealed class PromptItem : INotifyPropertyChanged
     public string ComposeSelectBadge => IsSelectedForCompose
         ? (ComposeSelectOrder > 0 ? $"✓ 已选 #{ComposeSelectOrder}" : "✓ 已选")
         : "+ 选入连招";
+
+    [JsonIgnore]
+    public string SearchMatchBadge
+    {
+        get => _searchMatchBadge;
+        set
+        {
+            if (SetField(ref _searchMatchBadge, value ?? string.Empty))
+                OnPropertyChanged(nameof(HasSearchMatchBadge));
+        }
+    }
+
+    [JsonIgnore]
+    public string SearchMatchReason
+    {
+        get => _searchMatchReason;
+        set
+        {
+            if (SetField(ref _searchMatchReason, value ?? string.Empty))
+                OnPropertyChanged(nameof(HasSearchMatchReason));
+        }
+    }
+
+    [JsonIgnore]
+    public bool HasSearchMatchBadge => !string.IsNullOrWhiteSpace(SearchMatchBadge);
+
+    [JsonIgnore]
+    public bool HasSearchMatchReason => !string.IsNullOrWhiteSpace(SearchMatchReason);
 
     [JsonIgnore]
     public bool HasSourceUrl => !string.IsNullOrWhiteSpace(SourceUrl);
@@ -273,6 +303,24 @@ public sealed class AppSettings
 
     [JsonPropertyName("nodeExePath")]
     public string NodeExePath { get; set; } = "node";
+
+    [JsonPropertyName("aiSearchProvider")]
+    public string AiSearchProvider { get; set; } = "auto";
+
+    [JsonPropertyName("aiSearchModel")]
+    public string AiSearchModel { get; set; } = string.Empty;
+
+    [JsonPropertyName("aiSearchEndpoint")]
+    public string AiSearchEndpoint { get; set; } = string.Empty;
+
+    [JsonPropertyName("aiSearchApiKeyEnvVar")]
+    public string AiSearchApiKeyEnvVar { get; set; } = string.Empty;
+
+    [JsonPropertyName("aiSearchTimeoutSeconds")]
+    public int AiSearchTimeoutSeconds { get; set; } = 15;
+
+    [JsonPropertyName("aiSearchConsentedEndpoints")]
+    public List<string> AiSearchConsentedEndpoints { get; set; } = new();
 }
 
 public sealed class SocialExtractResult
@@ -318,6 +366,7 @@ public static class PromptCategories
 {
     public const string InboxCategory = "📥 抖音/B站与自建";
     public const string ReviewPlanCategory = "🧭 复盘与规划";
+    public const string DesignCategory = "🎨 美化设计";
 
     public static readonly string[] All =
     {
@@ -327,6 +376,7 @@ public static class PromptCategories
         "🧩 上下文与Agent",
         ReviewPlanCategory,
         "💻 编程与审查",
+        DesignCategory,
         "✍️ 写作与去AI味",
         "🎬 生图与视频",
         "🔍 调研与核验",
@@ -341,6 +391,7 @@ public static class PromptCategories
         "🧩 上下文与Agent",
         ReviewPlanCategory,
         "💻 编程与审查",
+        DesignCategory,
         "✍️ 写作与去AI味",
         "🎬 生图与视频",
         "🔍 调研与核验",

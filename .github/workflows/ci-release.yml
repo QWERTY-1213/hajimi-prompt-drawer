@@ -82,6 +82,9 @@ jobs:
     needs: build-release
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: windows-latest
+    concurrency:
+      group: release-${{ github.ref_name }}
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
@@ -136,33 +139,40 @@ jobs:
           }
 
           $bt = [char]96
+          $releaseTitle = "哈吉米提示词抽屉 $tag"
           $notesLines = @(
-            "## 哈吉米提示词抽屉 $tag",
+            "## $releaseTitle",
+            "",
+            "### 核心亮点",
+            "- **双档思考搜索**：支持自然语言需求离线意图匹配 + 一键带目标进连招台；按回车或点「🧠 思考」按需调用环境变量配置的 Gemini / DeepSeek / OpenAI 或本机 Ollama（首次联网弹窗确认，仅发脱敏目录不发正文，断网回退本地）。",
+            "- **55 条原创中文词库（9 大类）与美化设计图鉴**：新增 12 张跨媒介「🎨 美化设计」矩阵与 [8 大流派实景图鉴](https://github.com/QWERTY-1213/hajimi-prompt-drawer/blob/$tag/docs/design-style-gallery.md)（压缩包内同步附带 ${bt}docs/design-style-gallery.md${bt} 及样板图），内置连招扩充至 6 套。",
             "",
             "### 下载选择",
-            "- **免装环境绿色版（推荐新手）**：${bt}hajimi-prompt-drawer-$tag-win-x64-standalone.zip${bt} — 内含 .NET 8 Windows 运行时与 44 条初始精选词库，解压到用户可写目录后双击 ${bt}启动提示词抽屉.vbs${bt} 即可使用。",
-            "- **轻量版（本机已装 .NET 8 Desktop Runtime）**：${bt}hajimi-prompt-drawer-$tag-win-x64-framework-dependent.zip${bt} — 体积仅数百 KB，同样预置 44 条初始精选词库。",
+            "- **免装环境绿色版（推荐新手）**：${bt}hajimi-prompt-drawer-$tag-win-x64-standalone.zip${bt} — 约 68 MiB（71.5 MB），内含 .NET 8 Windows 运行时、55 条初始精选词库与 8 大流派实景图鉴，解压到用户可写目录后双击 ${bt}启动提示词抽屉.vbs${bt} 即可使用。",
+            "- **轻量版（本机已装 .NET 8 Desktop Runtime）**：${bt}hajimi-prompt-drawer-$tag-win-x64-framework-dependent.zip${bt} — 约 1.6 MiB（程序与词库压缩后不足 400 KiB，另含约 1.2 MiB 的 2 张高清流派样板图），同样预置 55 条初始精选词库与 8 大流派图鉴。",
             "",
             "> 注：如需使用内置的「抖音 / B站链接提取」功能，需本机安装 Node.js >= 18（已入 ${bt}PATH${bt}，或在 ${bt}data/settings.json${bt} 指定 ${bt}nodeExePath${bt}）。",
             "",
             "### 校验和",
-            "详见附件 ${bt}SHA256SUMS.txt${bt}（可用于核对下载完整性）。"
+            "详见附件 ${bt}SHA256SUMS.txt${bt}（LF 行尾，支持跨平台 ${bt}sha256sum -c SHA256SUMS.txt${bt} 核对下载完整性）。"
           )
 
           $notesFile = "release/release-notes.md"
-          [System.IO.File]::WriteAllLines($notesFile, $notesLines, [System.Text.UTF8Encoding]::new($false))
+          [System.IO.File]::WriteAllText($notesFile, (($notesLines -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
 
-          $viewOut = (& gh release view $tag --repo $env:GH_REPO 2>&1 | Out-String)
+          $viewOut = (& gh release view $tag --repo $env:GH_REPO --json isDraft 2>&1 | Out-String)
           $viewExit = $LASTEXITCODE
-          $createdAsDraft = $false
+          $needsUndraft = $false
           if ($viewExit -eq 0) {
+            $existing = $viewOut | ConvertFrom-Json
+            $needsUndraft = [bool]$existing.isDraft
             & gh release upload $tag @files --repo $env:GH_REPO --clobber
             if ($LASTEXITCODE -ne 0) { throw "gh release upload failed with exit code $LASTEXITCODE" }
-          } elseif ($viewOut -match 'release not found') {
+          } elseif ($viewOut -match 'release not found|HTTP 404') {
             # Create as draft first so partial uploads are never publicly exposed
-            & gh release create $tag @files --repo $env:GH_REPO --draft --title "哈吉米提示词抽屉 $tag" --notes-file $notesFile
+            & gh release create $tag @files --repo $env:GH_REPO --draft --title $releaseTitle --notes-file $notesFile
             if ($LASTEXITCODE -ne 0) { throw "gh release create (draft) failed with exit code $LASTEXITCODE" }
-            $createdAsDraft = $true
+            $needsUndraft = $true
           } else {
             throw "gh release view failed unexpectedly (exit=$viewExit): $viewOut"
           }
@@ -184,8 +194,16 @@ jobs:
             }
           }
 
-          if ($createdAsDraft) {
-            & gh release edit $tag --repo $env:GH_REPO --draft=false
+          if ($needsUndraft) {
+            & gh release edit $tag --repo $env:GH_REPO --draft=false --title $releaseTitle --notes-file $notesFile
             if ($LASTEXITCODE -ne 0) { throw "gh release publish (undraft) failed with exit code $LASTEXITCODE" }
+          } else {
+            & gh release edit $tag --repo $env:GH_REPO --title $releaseTitle --notes-file $notesFile
+            if ($LASTEXITCODE -ne 0) { throw "gh release notes sync failed with exit code $LASTEXITCODE" }
           }
-          Write-Host "Verified all 3 assets (names + exact byte sizes) published on GitHub Release ${tag}."
+
+          $finalOut = (& gh release view $tag --repo $env:GH_REPO --json isDraft 2>&1 | Out-String)
+          if ($LASTEXITCODE -ne 0 -or ($finalOut | ConvertFrom-Json).isDraft) {
+            throw "Release $tag is still in draft state after publish step: $finalOut"
+          }
+          Write-Host "Verified all 3 assets (names + exact byte sizes) and non-draft state published on GitHub Release ${tag}."

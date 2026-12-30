@@ -21,7 +21,7 @@ public partial class App : Application
     {
         if (e.Args.Any(a => a.Equals("--self-test", StringComparison.OrdinalIgnoreCase)))
         {
-            try { Console.OutputEncoding = Encoding.UTF8; } catch { }
+            ConfigureUtf8StdStreams();
             int code = SelfTestRunner.RunAll();
             Environment.Exit(code);
             return;
@@ -29,9 +29,36 @@ public partial class App : Application
 
         if (e.Args.Any(a => a.Equals("--reclassify-inbox", StringComparison.OrdinalIgnoreCase)))
         {
-            try { Console.OutputEncoding = Encoding.UTF8; } catch { }
+            ConfigureUtf8StdStreams();
             int code = PromptClassifier.ReclassifyInboxOnDisk();
             Environment.Exit(code);
+            return;
+        }
+
+        int smartIdx = Array.FindIndex(e.Args, a =>
+            a.Equals("--smart-search", StringComparison.OrdinalIgnoreCase) ||
+            a.Equals("--smart-search-ai", StringComparison.OrdinalIgnoreCase));
+        if (smartIdx >= 0 && smartIdx + 1 < e.Args.Length)
+        {
+            ConfigureUtf8StdStreams();
+            bool useAi = e.Args[smartIdx].Equals("--smart-search-ai", StringComparison.OrdinalIgnoreCase);
+            bool allowRemote = e.Args.Any(a => a.Equals("--allow-remote", StringComparison.OrdinalIgnoreCase));
+            string query = e.Args[smartIdx + 1];
+            using var store = new PromptStore(PromptStore.ResolveProjectBaseDir());
+            var prompts = store.LoadPrompts();
+            var settings = store.LoadSettings();
+            var res = useAi
+                ? PromptSmartSearch.ThinkWithAiAsync(query, prompts, settings, allowRemoteOverride: allowRemote).GetAwaiter().GetResult()
+                : PromptSmartSearch.SearchLocal(query, prompts);
+            Console.WriteLine($"MODE={res.SourceKind} | PROVIDER={res.ProviderLabel} | ELAPSED={res.ElapsedMs}ms");
+            Console.WriteLine($"INTENT={res.IntentTitle}");
+            Console.WriteLine($"THINKING={res.ThinkingSummary}");
+            if (!string.IsNullOrWhiteSpace(res.FallbackNotice))
+                Console.WriteLine($"NOTICE={res.FallbackNotice}");
+            Console.WriteLine($"COMPOSE={string.Join(",", res.RecommendedComposeIds)}");
+            foreach (var m in res.Matches)
+                Console.WriteLine($"  - [{m.Item.Id}] ({m.Badge}) {m.Item.Title} :: {m.Reason}");
+            Environment.Exit(0);
             return;
         }
 
@@ -90,6 +117,13 @@ public partial class App : Application
                     Dispatcher.BeginInvoke(() => _mainWindow?.ExpandAndFocus());
             }
         });
+    }
+
+    private static void ConfigureUtf8StdStreams()
+    {
+        try { Console.OutputEncoding = new UTF8Encoding(false); } catch { }
+        try { Console.SetOut(new System.IO.StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true }); } catch { }
+        try { Console.SetError(new System.IO.StreamWriter(Console.OpenStandardError(), new UTF8Encoding(false)) { AutoFlush = true }); } catch { }
     }
 
     protected override void OnExit(ExitEventArgs e)

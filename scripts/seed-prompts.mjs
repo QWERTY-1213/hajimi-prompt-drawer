@@ -1,6 +1,6 @@
-// seed-prompts.mjs — 非破坏式合入并校验 44 条精选中文提示词模板
-// 说明：以下 44 条中文模板均为作者结合 2025–2026 公开工程方法论与实践框架独立撰写的原创模板（按仓库 MIT License 发布）；
-// 各条目附带的 source / sourceUrl 仅用于标注方法论灵感参考与延伸阅读，不构成第三方原文转载或官方背书。
+// seed-prompts.mjs — 非破坏式合入并校验 55 条 2025–2026 一手前沿高质量提示词库
+// 全部基于 GitHub / Google / Anthropic / OpenAI / Apple HIG / X / YouTube 最新一手技术文档与实战框架整理。
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, copyFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -313,7 +313,7 @@ export const CURATED_PROMPTS = [
 4. 明确标注哪些硬约束应该下沉为确定性脚本/Hook，而不是靠嘴嘱咐模型。`
   },
 
-  // ==================== C. 编程与审查 (5) ====================
+  // ==================== C. 编程与审查 (5，dev-04 已升级迁入 J. 美化设计) ====================
   {
     id: "dev-01",
     title: "Vibe Coding 四段契约启动包（防 AI 写屎山）",
@@ -407,30 +407,6 @@ export const CURATED_PROMPTS = [
 <code>
 {{粘贴待审查的代码或 git diff}}
 </code>`
-  },
-  {
-    id: "dev-04",
-    title: "Anthropic 四维高质感前端设计规范（封杀廉价 AI 模板味）",
-    category: "💻 编程与审查",
-    summary: "直接套用 Anthropic 2026 工程博客公开的 4 维前端评判标准，消灭千篇一律白底紫渐变与卡片堆砌。",
-    source: "Anthropic Engineering · Harness Design (2026-03)",
-    sourceUrl: "https://anthropic.com/engineering/harness-design-long-running-apps",
-    techniqueNote: "核心原理：源自 Anthropic 2026-03-24《Harness design for long-running application development》中公开的 4 维 UI 评审量规（Design Quality / Originality / Craft / Functionality）。",
-    modelHint: "Claude / Gemini / GPT-5",
-    tags: ["前端UI", "设计质感", "反AI模板", "Anthropic官方"],
-    pinned: false,
-    useCount: 0,
-    createdAt: now,
-    updatedAt: now,
-    content: `请为【{{产品/页面名称与核心用途}}】设计并实现前端界面（技术栈：{{如：HTML+CSS+JS / React / WPF}}）。
-
-你必须严格通过以下 Anthropic 2026 四维设计评审，任何一项不达标都视为失败：
-1. **Design Quality（整体氛围统一）**：色彩、字体、间距、留白与交互反馈形成统一的视觉情绪与品牌辨识度，而不是零散组件的拼凑。
-2. **Originality（明确创意决策，封杀 AI 廉价味）**：严禁使用未经修改的默认组件库样式，**严禁白底+紫色渐变+千篇一律三栏图标卡片+发光霓虹圈**等典型 AI 生成套路。必须给出清晰的主色/底色/强调色 hex 方案与版式层次。
-3. **Craft（工程工艺）**：排版字阶清晰、对比度达标（正文易读）、留白呼吸感一致、移动端/小窗口不溢出错位、按钮悬停与点击态反馈克制利落。
-4. **Functionality（功能直觉）**：用户无需说明书，3 秒内就能看懂主操作入口并零门槛完成核心任务。
-
-开工前先用 5 行交代你的视觉方向（主底色、主强调色、字体层级、核心布局动线），随后直接输出完整可运行代码。`
   },
   {
     id: "dev-05",
@@ -1282,6 +1258,380 @@ export const CURATED_PROMPTS = [
 <plan>
 {{当前全局计划}}
 </plan>`
+  },
+
+  // ==================== J. 美化设计 (12：含升级迁入 dev-04 + ds-01..ds-11) ====================
+  {
+    id: "ds-01",
+    title: "跨媒介视觉 DNA 与 Design Tokens 宪法（含 8 大流派编号速选）",
+    category: "🎨 美化设计",
+    summary: "美化开工第 1 步（Stage 0）：用 8 大高审美流派编号速选 + OKLCH 色板 + 中文/DPI 护栏，一次锁死网页/程序/海报/视频/PPT 统一视觉规范。",
+    source: "实操改编 · Apple HIG / Material 3 Expressive × UI-UX-Pro-Max (2026-12 核验)",
+    sourceUrl: "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+    techniqueNote: "实操改编（2026-12 核验）：借鉴 Anthropic「先立 Token 再写代码」、UI-UX-Pro-Max 配色体系与 OKLCH 感知均匀色彩，结合原创 8 大编号流派菜单与中西文/Windows 高 DPI 工程护栏，解决跨媒介审美漂移。",
+    modelHint: "Claude / Gemini / GPT-5",
+    tags: ["视觉定调", "Design Tokens", "8大流派", "OKLCH", "设计系统"],
+    pinned: true,
+    useCount: 0,
+    createdAt: now,
+    updatedAt: now,
+    content: `请为【{{产品或作品名称}}】制定一份可直接复用的「跨媒介视觉 DNA 与 Design Tokens 宪法」（覆盖媒介：{{覆盖媒介范围}}，例如：网页/桌面程序/小程序/海报封面/PPT/视频包装）。
+
+**风格流派速选菜单**（我本次选定：【{{流派编号或风格}}】，可填 \`1–8\` 单号、组合如 \`2+3\`、自定义描述，或写“由你推荐”）：
+- **1. 暖纸报刊典藏风（Editorial Broadsheet）**：暖米白纸底 \`#F6F3EC\` + 衬线标题 + 1px 细线 + 博物馆留白
+- **2. 极简工业暗色风（Linear Dark Craft）**：深石墨底 \`#0D0E11\` + 1px 微光边框 + 等宽数据 + 单点精准高亮
+- **3. 苹果液态玻璃 + 便当格（Apple Liquid Glass + Bento）**：浅珠灰底 + 磨砂悬浮导航层（仅限导航控件层，不压正文内容层）+ 错落圆角网格
+- **4. 瑞士国际网格风（Swiss Grid Minimalism）**：数学分栏 + 超大粗无衬线标题 + 高对比黑白 + 一抹朱红/钴蓝
+- **5. 谷歌低眩光暗夜体系（Material 3 Expressive Dark）**：暖炭灰多级表面分层 + 柔色胶囊主按钮 + 弹簧微动效，久看不累
+- **6. 新粗野撞色波普风（Neo-Brutalism Pop）**：奶油亮底 + 2px 实心黑描边 + 硬偏移阴影 + 醒目撞色块
+- **7. 电影胶片光影风（Cinematic Film Look）**：暖钨丝主光 × 冷青灰暗部 + 轻度胶片颗粒 + 极简宽银幕字幕
+- **8. 触感 3D 与空间微光风（Tactile 3D & Spatial）**：磨砂亚克力/哑光陶瓷/拉丝金属质感 + 柔和顶光 + 干净纯色影棚底
+
+必须遵守的硬性审美红线：
+1. **反廉价 AI 模板味**：严禁白底紫蓝渐变、千篇一律三栏发光图标卡、无意义霓虹阴影、用 Emoji 冒充正式图标、纯黑 \`#000000\`/纯白 \`#FFFFFF\` 刺眼直出。
+2. **中西文混排与 Windows 高 DPI 护栏**：明确中文字体回退栈（如思源黑/宋体、微软雅黑/苹方），正文与 Windows 125% DPI 下避免使用发虚的 100–300 极细中文字重；正文行高 \`1.55–1.75\`，数字指标强制 \`tabular-nums\` 等宽对齐。
+
+请直接输出 4 块可落盘产物（先输出精炼视觉定调，勿写冗长散文）：
+1. **视觉方向与唯一记忆点（Signature Element）**：3 行定清情绪调性 + 1 个让人过目不忘的标志性视觉特征。
+2. **完整 Design Tokens（CSS Variables + JSON 双份）**：含 OKLCH 与 Hex 对照（主底色、2 级表面色、正文/次要/弱化三阶文字色、1 个主强调色、语义状态色，并给出预估对比度且目标正文 ≥ 4.5:1）、字阶表、8px 基准间距、圆角与阴影层级。
+3. **跨媒介适配映射表**：说明这套 Token 落到网页/程序、封面海报、PPT 文档、视频字幕时各自怎么取舍。
+4. **反模式禁令清单（3 条）**：针对本作品最容易显土的 3 个具体雷区。`
+  },
+  {
+    id: "dev-04",
+    title: "Anthropic 四维高质感网页与前端界面规范（封杀廉价 AI 模板味）",
+    category: "🎨 美化设计",
+    summary: "融合 Anthropic 2026 Frontend Design 与 Harness 四维评审：先交 4 行 Token 计划与自检反模板，再输出中文/高 DPI 友好的高质感前端代码。",
+    source: "实操改编 · Anthropic Harness Design & Frontend Design Skill (2026-12 核验)",
+    sourceUrl: "https://anthropic.com/engineering/harness-design-long-running-apps",
+    techniqueNote: "实操改编（2026-12 核验）：基于 Anthropic 2026《Harness design》公开 4 维评判标准（Design Quality / Originality / Craft / Functionality）与「先交 Token 计划 + 自批默认套路 + Signature Element」流程，增补原创中西文排版与 Windows 高 DPI 实践护栏。",
+    modelHint: "Claude / Gemini / GPT-5",
+    tags: ["网页美化", "前端UI", "反AI模板", "Anthropic官方", "设计质感"],
+    pinned: true,
+    useCount: 0,
+    createdAt: now,
+    updatedAt: now,
+    content: `请为【{{页面名称与核心用途}}】设计并实现高质感网页前端界面（技术栈：{{技术栈}}｜风格流派参考：{{流派编号或风格}}，可填 \`1–8\` 编号、组合如 \`2+3\` 或自由描述；1暖纸报刊 / 2Linear工业暗色 / 3液态玻璃Bento / 4瑞士网格 / 5M3低眩光暗夜 / 6新粗野波普 / 7电影光影 / 8触感3D）。
+
+**开工前必过「延迟写代码」门控（先用 5 行交付，再写完整代码）**：
+1. **4 行 Token 计划**：主底色/表面色/单一主强调色（Hex + OKLCH）、中西文字体配对、核心非对称布局动线、1 个独特记忆点（Signature Element）。
+2. **1 句反 AI 套路自检**：主动指出你刚才第一念头里最容易落入的平庸默认项，并说明你换成了什么更有判断力的做法。
+
+**必须严格通过以下 Anthropic 2026 四维评审 + 中文本土化红线**：
+1. **Design Quality（整体氛围统一）**：色彩、字阶、8px 间距网格、留白呼吸与 hover/focus 反馈服务于同一套情绪，拒绝组件库默认拼贴。
+2. **Originality（硬杀 AI 廉价味）**：**严禁白底+紫蓝渐变、千篇一律等高三栏图标卡、发光霓虹圈、滥用玻璃拟态压正文、用 Emoji 当正式功能图标**；打破对称卡片汤，采用有主次反差的版式。
+3. **Craft（中西文与高 DPI 工艺）**：正文对比度目标 ≥ 4.5:1；中文正文行高 \`1.55–1.75\`、避开 Windows 125% DPI 下发虚的 100–300 细字重、数字用 \`font-variant-numeric: tabular-nums\`；桌面端与窄屏手机端（375px）零横向溢出、零文字截断。
+4. **Functionality（3 秒直觉可用）**：主操作入口 3 秒内一眼定位，含清晰的空状态、悬停态与键盘焦点态反馈。
+
+先输出 5 行 Token 计划与自检，随后直接输出完整可运行的生产级代码，并在末尾列出 2 项需在浏览器桌面/手机双视口实测核对的检查点。`
+  },
+  {
+    id: "ds-02",
+    title: "桌面原生程序 & 小程序 / 移动端 UI 美化专修（高 DPI / 触控安全区）",
+    category: "🎨 美化设计",
+    summary: "补足纯 Web 提示词盲区：按端侧原生单位与安全区 API 专修 WPF/WinUI/Tauri 桌面端与微信小程序/iOS/Android 移动端，死守高 DPI 与触控体验。",
+    source: "实操改编 · Apple HIG / Material 3 Expressive / Fluent 2 原生人机规范 (2026-12 核验)",
+    sourceUrl: "https://m3.material.io/",
+    techniqueNote: "实操改编（2026-12 核验）：桌面原生与移动端直接搬运 Web CSS 极易翻车（单位错配、小程序胶囊遮挡、Windows ClearType 糊字）。本卡按各平台原生逻辑单位与安全区 API 拆分约束。",
+    modelHint: "Claude / Gemini / GPT-5",
+    tags: ["桌面程序UI", "WPF", "小程序UI", "移动端美化", "高DPI"],
+    pinned: false,
+    useCount: 0,
+    createdAt: now,
+    updatedAt: now,
+    content: `请为我的客户端程序进行界面美化与实现：
+- **目标平台与框架**：{{目标平台与框架}}（如：Windows WPF / WinUI 3 / Tauri / Electron / Qt / 微信小程序 / iOS SwiftUI / Android Jetpack Compose / Flutter）
+- **核心界面功能与信息密度**：{{核心界面功能}}
+- **风格流派（可填 1–8 编号、组合或自由描述）**：{{流派编号或风格}}（桌面工具优选 \`5\` M3低眩光暗夜 / \`2\` Linear暗色；移动端与小程序优选 \`3\` 苹果通透Bento / \`1\` 暖纸典藏 / \`5\` M3暗夜）
+
+请严格按所属平台原生单位与系统 API 执行工程规范（严禁混用跨平台单位或硬搬网页套路）：
+1. **若为 Windows / 桌面原生程序（逻辑单位 DIP）**：
+   - **高 DPI 清晰度**：适配 100% / 125% / 150% 缩放（如 WPF 开启 \`UseLayoutRounding="True"\` 与 PerMonitorV2），避开 ClearType 下发虚的 100–300 极细中文字重与多层重度模糊叠层。
+   - **表面层级与键鼠效率**：用 2–3 级温和表面色差 + 1px 低噪细描边分区，替代粗糙大投影；补齐清晰的 hover / pressed / selected / keyboard-focus 态，高密度信息区留足 8–12 DIP 呼吸缝。
+2. **若为微信小程序 / 移动端 App（按端侧原生安全区 API）**：
+   - **安全区与原生逻辑单位**：
+     - **微信小程序（rpx/px）**：严禁只写 CSS 安全区估算！顶部导航必须通过 \`wx.getMenuButtonBoundingClientRect()\` 与 \`wx.getWindowInfo()\` 对齐状态栏与右上角胶囊按钮，底部适配 Home Indicator；
+     - **iOS（pt）**：使用原生 \`.safeAreaInset\` / SafeAreaLayoutGuide，可点热区 ≥ \`44×44pt\`；
+     - **Android（dp）**：使用原生 \`WindowInsets\`，可点热区 ≥ \`48×48dp\`；
+     - **WebView / H5 混合端**：使用 \`env(safe-area-inset-*)\` 并配合 \`viewport-fit=cover\`。
+   - **小屏信息减负**：禁止把 PC 多列宽表格硬塞进手机屏；高频主操作落在单手拇指易达的下半区，正文对比度目标 ≥ 4.5:1。
+3. **跨端共通反 AI 味底线**：禁紫蓝渐变、禁花哨发光边框、禁用 Emoji 冒充系统矢量图标（优先精简 Path/SVG 图标）。
+
+先用 5 行交代平台安全区方案、逻辑单位、色板 Hex 与字阶，随后直接输出完整可编译/可运行的界面代码，并标明需在真机/不同 DPI 下复核的遮挡与触控点。`
+  },
+  {
+    id: "ds-03",
+    title: "物理级微交互与弹簧动效工程规范（CSS Spring / Motion / GSAP）",
+    category: "🎨 美化设计",
+    summary: "用弹簧物理参数与合理渲染层分层把僵硬界面升格为 Apple/Linear 级手感，严格区分合成层与受控布局动画，杜绝拖沓与眩晕感。",
+    source: "实操改编 · Material 3 Expressive Motion Physics & Motion Craft (2026-12 核验)",
+    sourceUrl: "https://motion.dev/",
+    techniqueNote: "实操改编（2026-12 核验）：结合 Material 3 Expressive / Apple 弹簧动效理念与浏览器渲染管线事实——严格区分 GPU 合成属性（transform/opacity）与受控布局展开（Grid 0fr→1fr / FLIP），不做虚假绝对帧率承诺。",
+    modelHint: "Claude / Gemini / GPT-5",
+    tags: ["微交互", "弹簧动效", "Motion", "GSAP", "高级手感"],
+    pinned: false,
+    useCount: 0,
+    createdAt: now,
+    updatedAt: now,
+    content: `请为【{{交互组件或场景}}】设计并编写高质感微交互与物理动效（技术栈：{{动效技术栈}}，如：纯 CSS / Motion (Framer Motion) / GSAP / WPF Storyboard / 小程序动画｜手感基调：{{手感基调}}，如：干脆精准 Linear 感 / 柔和回弹 Apple·M3 感 / 克制书卷感）。
+
+必须严格遵守以下 5 条动效工程红线：
+1. **物理弹簧替代僵硬匀速**：拒绝机械 \`linear\` 或千篇一律 \`ease-in-out\`；明确给出弹簧参数（如 \`stiffness / damping / mass\`）或非对称阻尼贝塞尔曲线，让元素有真实惯性与利落落位。
+2. **严格毫秒分层（防拖沓）**：微反馈（悬停/按下/开关）\`80–150ms\`；浮层/抽屉/卡片展开 \`180–280ms\`；大区转场 \`280–420ms\`；退场通常比入场快 \`20%–30%\`。
+3. **渲染层分级与性能预算（禁止混淆合成与布局）**：
+   - **优先合成层属性**：位移、缩放、旋转与显隐优先使用 \`transform\` 与 \`opacity\`（\`clip-path\` 的硬件合成依浏览器内核而异，需实测核验）；
+   - **受控布局过渡**：避免在高频滚动或大列表上直接动画化 \`width / height / top / left / margin\`；若确需折叠面板高度展开，可显式标注采用 **受控布局动画（如小范围 CSS Grid \`0fr → 1fr\` 或 FLIP 预计算 transform）**，并给出低端机性能降级策略（不空口承诺绝对帧率，要求在 DevTools Performance 面板实测掉帧）。
+4. **因果克制原则**：动效只用来解释「元素从哪来、到哪去、操作是否生效」，严禁无故呼吸闪烁、全屏漂浮粒子或连续弹跳干扰阅读。
+5. **可打断与无障碍降级**：交互动画必须支持中途快速反手打断不抽搐，并强制附带 \`@media (prefers-reduced-motion: reduce)\`（或平台等效减动效设置）的平滑透明降级方案。
+
+请先输出一张 4 行《动效参数表》（触发事件｜物理曲线/时长｜动画属性与渲染层类型｜降级策略），随后直接输出可直接嵌入的完整代码。`
+  },
+  {
+    id: "ds-04",
+    title: "存量丑界面「无痛整容」减法翻新器（不动业务逻辑）",
+    category: "🎨 美化设计",
+    summary: "把已经写好但显土、像 AI 模板的程序/网页改高级：借鉴 pbakaus/impeccable 先审计减法再动刀，强制输入真源码并闭合构建+交互回归验收。",
+    source: "实操改编 · GitHub pbakaus/impeccable Design Refactoring Playbook (2026-12 核验)",
+    sourceUrl: "https://github.com/pbakaus/impeccable",
+    techniqueNote: "实操改编（2026-12 核验）：真实美化 70% 是 1→10 存量翻新。借鉴 `pbakaus/impeccable` 精确设计动词（audit / quieter / bolder / typeset / layout / harden），并补齐「缺真源码禁编 Diff + 防破坏 DOM 选择器/事件委托/焦点序 + 回归清单」闭环。",
+    modelHint: "Claude / Gemini / GPT-5",
+    tags: ["存量翻新", "无痛整容", "Impeccable", "UI重构", "减法美学"],
+    pinned: true,
+    useCount: 0,
+    createdAt: now,
+    updatedAt: now,
+    content: `我要把一个已经能跑、但视觉显土/杂乱的存量界面做「无痛整容翻新」：
+- **现有界面与最难受的痛点**：{{现有界面与痛点}}
+- **目标风格流派（1–8 编号、组合或自定义）**：{{流派编号或风格}}
+- **本次偏向的 Impeccable 设计动词**：{{设计动词}}（如：\`quieter\` 更克制减噪 / \`bolder\` 拉强视觉焦点 / \`typeset\` 精修字阶行高 / \`layout\` 重整网格留白 / \`harden\` 补齐空态溢出与对比度）
+
+**零破坏工程铁律（违反任一条直接判失败）**：
+1. **缺真源码禁编 Diff**：如果下方 \`<existing_ui>\` 只给了文字描述/截图而未附真实代码与样式依赖，**严禁脑补最小 Diff**，只输出改造方案、Token 调整表和「还需补充的源码文件清单」。
+2. **保护业务与交互契约（不止保函数名）**：保留所有事件绑定、API 请求、状态变量、路由、表单校验与 \`id / x:Name / data-testid\`；**同时警惕调整 DOM 嵌套层级、隐藏方式或标签顺序导致既有 CSS 选择器、事件委托、键盘 Tab 焦点序或无障碍属性失效**。
+3. **先做减法再做加法**：优先砍掉多余嵌套边框、大块阴影、重复标签、无意义装饰图标和刺眼高饱和配色，严禁为了“好看”塞入新假功能或新重依赖。
+
+请严格按以下 3 步输出：
+1. **5 项显土病灶诊断（直击要害，禁客套）**：逐条点出层级扁平 / 色彩打架 / 间距粘连 / AI 模板残留 / 端侧清晰度坑。
+2. **微创整容对照表**：列出「改前问题 → 改后方案（精确 Hex / 字阶 / 间距变化）→ 影响区块与选择器/焦点风险提示」。
+3. **最小精准修改代码 / Diff**（有真源码时提供），并在末尾附 **回归验证清单**（编译构建检查 + 关键点击/提交路径 + 键盘 Tab/Enter 走查 + 明确标注「尚未覆盖需实机复核项」）。
+
+<existing_ui>
+{{现有代码或界面描述}}
+</existing_ui>`
+  },
+  {
+    id: "ds-05",
+    title: "商业海报 / 高点击封面 / 信息图排版美学生成器（网格与中文字阶）",
+    category: "🎨 美化设计",
+    summary: "专攻带文字的视觉图片（B站 16:9 封面、抖音 9:16、小红书 3:4 信息图、商业海报）：锁死 3 秒视线动线、≥30% 留白，并按精确文字要求分流代码叠字或生图。",
+    source: "实操改编 · Swiss Grid Editorial Typography × Nano Banana / Seedream 5.5 (2026-12 核验)",
+    sourceUrl: "https://ai.google.dev/gemini-api/docs/image-generation",
+    techniqueNote: "实操改编（2026-12 核验）：区别于 `av-01` 纯画面文生图，带字海报/封面成败在字阶网格与错别字控制——精确中文排版优先代码/SVG 叠字并人工核字，AI 生图双引号仅提命中率仍须肉眼复核。",
+    modelHint: "Claude / Gemini / Nano Banana / Seedream 5.5",
+    tags: ["海报排版", "封面设计", "信息图", "小红书B站", "网格留白"],
+    pinned: false,
+    useCount: 0,
+    createdAt: now,
+    updatedAt: now,
+    content: `请为以下传播素材设计商业级「海报 / 高点击封面 / 信息图」排版方案：
+- **载体与画幅比例**：{{载体与画幅比例}}（如：B站 16:9 封面 / 抖音 9:16 封面 / 小红书 3:4 信息图卡 / 活动海报）
+- **核心文案与主旨**：{{核心文案与主旨}}
+- **风格流派（1–8 编号、组合或自定义）**：{{流派编号或风格}}
+- **期望输出形式**：{{期望输出形式}}（可选：① 单文件 HTML/SVG 矢量排版代码【精确文字优先方案，渲染后核对文案与换行】；② Nano Banana / Seedream 5.5 双语生图提示词；③ 背景生图 + 程序叠字双轨方案）
+
+必须严格执行以下平面排版铁律：
+1. **3 秒视觉层级动线**：主视觉焦点（1 个）→ 超大主标题（建议压缩到 4–10 个汉字，一眼可读、防尴尬断词折行）→ 1 句核心利益点副标 → 角落低噪角标/页码；**严禁把大段密密麻麻文字塞满画布**。
+2. **≥30% 呼吸留白 & 防花背景压字**：全图必须留出干净视觉静默区承托文字；若底层有照片/纹理，文字区必须配克制深浅渐变遮罩或纯色排版块，保证在手机缩略图下依然清晰锐利。
+3. **文字准确性诚实边界**：需要 100% 精确中文数据/长文案时，优先使用 HTML/SVG 程序叠字并逐字核对原文；若交由 AI 生图模型直出文字，双引号只能显著提升字形命中率、**无法保证零错字，成图后必须肉眼逐字核检**。
+4. **保守平台安全区**：预留抖音底部文案/右侧互动栏、B站右下角时长角标及小红书边角裁切区的保守边距（不把具体像素写死为永恒真理，交付后以对应 App 当前预览框实测为准）。
+5. **网格与色板克制**：全图 ≤ 3 个主色（含 1 个点睛强调色），元素严格对齐瑞士栅格或 Bento 网格线。
+
+请先输出 6 行《平面版式规格书》（画幅尺寸、色板 Hex、字号比例、主副标题精炼文案、网格分区），随后按所选形式输出完整 HTML/SVG 代码和/或中英文生图提示词。`
+  },
+  {
+    id: "ds-06",
+    title: "已有图片 / 截图精修重塑与多图视觉统一导演（无损提质）",
+    category: "🎨 美化设计",
+    summary: "把丑截图、平淡实拍图或风格杂乱的一组配图升级为影棚级成片：支持软件截图精包装、光影构图重塑与全组调性统一，缺原图严禁瞎编瑕疵。",
+    source: "实操改编 · Google Nano Banana Image Editing & Studio Retouch Protocol (2026-12 核验)",
+    sourceUrl: "https://ai.google.dev/gemini-api/docs/image-generation",
+    techniqueNote: "实操改编（2026-12 核验）：区别于 `av-05` 角色换装，本卡专攻既有素材升格（裸截图外框包装、实拍光影构图重塑、多图风格拉齐），并增设「无原图不盲诊、不虚构瑕疵」硬约束。",
+    modelHint: "Nano Banana 2.1 / Seedream 5.5 / Gemini / Claude",
+    tags: ["图片精修", "截图美化", "多图统一", "构图光影", "图生图"],
+    pinned: false,
+    useCount: 0,
+    createdAt: now,
+    updatedAt: now,
+    content: `请帮我把已有的原始图片/截图做专业级视觉精修与升级：
+- **原图类型与当前问题**：{{原图类型与问题}}（如：软件裸截图显廉价 / 实拍照片灰暗杂乱 / 一组 6 张配图风格和色调完全不统一）
+- **精修模式与目标质感**：{{精修模式与目标质感}}（① 软件截图高端展示包装；② 照片构图裁切 + 光影影调重塑 + 局部去杂物；③ 多图批量视觉统一规范；可附流派编号 1–8）
+- **必须 100% 锁定不变的核心元素**：{{不可改动的核心元素}}（如：截图里的真实文字与数据 / 主体五官结构 / 品牌标志）
+
+精修铁律（拒绝塑料磨皮、拒绝瞎编原图细节）：
+1. **看图诚实边界**：如果本轮我只贴了文字描述而未附上原图，**必须在开头显式声明「未见原图，以下为假设性精修方案」**，严禁虚构原图中不存在的构图/色彩缺陷；文字保真要求极高的软件截图，优先用无损程序外框包装（CSS/SVG/Canvas）而非让 AI 扩散模型重绘像素。
+2. **差分保真与优先级铁律**：只修正影响高级感的构图比例、主光/轮廓光方向、背景杂物与影调反差，避免扩散重绘导致原图关键文字、数据或主体结构畸变。**核心锁定元素优先级严格高于裁切/去边规则**：如果必须保留的关键信息恰好位于任务栏或边角区域，优先完整保留该区域并明确标注取舍或询问，绝不误裁核心内容。
+3. **软件/网页截图包装规范**：在不损伤上述锁定元素的前提下，提供克制的外框圆角、柔和低眩光衬底、轻度真实落影与可选局部放大标注层，裁掉无关杂乱边栏。
+4. **语义正向替代**：编写 AI 改图指令时，把“去掉杂物/不要过曝”改写成具体干净的正向画面描述。
+
+请按 3 块输出：
+1. **3 项核心视觉减分点诊断**（标注【基于原图观察】或【未见原图·假设推演】）。
+2. **实操精修参数单**（裁切比例、色温/曝光/对比度/阴影高光调整方向；若为截图包装则附无损 HTML/CSS 外框包装代码）。
+3. **可直接喂给 Nano Banana / Seedream 5.5 的精修英文指令 + 中文对照**（开头锚定保留主体与可读文字，结尾附 \`Keep everything else consistent and natural.\`，并提醒成图后肉眼核检文字是否扭曲）。`
+  },
+  {
+    id: "ds-07",
+    title: "杂志级数据图表 / 架构流程图 / SVG 图标高定（Tufte × 经济学人）",
+    category: "🎨 美化设计",
+    summary: "告别丑默认柱状图、彩虹饼图与灰蓝默认 Mermaid：借鉴 Tufte 数据墨水比与《经济学人》标准，直出高审美 ECharts SVG / Mermaid / 矢量图标。",
+    source: "实操改编 · Edward Tufte × The Economist / Datawrapper & Apache ECharts (2026-12 核验)",
+    sourceUrl: "https://echarts.apache.org/",
+    techniqueNote: "实操改编（2026-12 核验）：融合 Tufte「最大化数据墨水比」与《经济学人》/Datawrapper 实践，同时按图表任务灵活保留必要辅助线与色盲友好色阶，避免机械教条。",
+    modelHint: "Claude / Gemini / GPT-5",
+    tags: ["数据可视化", "ECharts", "Mermaid美化", "SVG矢量", "流程图"],
+    pinned: false,
+    useCount: 0,
+    createdAt: now,
+    updatedAt: now,
+    content: `请把以下数据或架构关系，制作成出版杂志级的高审美可视化成品：
+- **图表类型与渲染载体**：{{图表类型与渲染载体}}（如：Apache ECharts SVG / 去土味高审美 Mermaid 架构图·流程图 / 独立可缩放 SVG 矢量图与统一图标集）
+- **核心数据或流程逻辑**：{{核心数据或流程逻辑}}
+- **这张图最想让人一眼记住的唯一结论**：{{想突出的唯一结论}}
+
+必须严格执行以下 Tufte × 《经济学人》可视化铁律：
+1. **最大化数据墨水比（Zero Chartjunk）**：删掉 3D 立体特效、厚重边框、冗余背景色块与无意义渐变填充；网格线克制置于数据底层（默认去掉冗余垂直线，但**散点图、密集时间序列或需精准纵轴对齐对比时可保留极淡辅助线**）。
+2. **克制色阶（封杀高饱和彩虹色）**：单焦点叙事图只用 **1 个权威主强调色** 聚焦核心结论，其余对照项压成低饱和中性灰；若是**多类别并列比较**（无法只靠 1 色表达），改用色盲友好的低饱和区分色阶（≤5 色）并辅以线型/标记形状区分。
+3. **结论标题 + 直接标注**：顶部左对齐写「结论句式标题 + 单位副标题」，底部留极简口径/来源注脚；数据序列较少且不重叠时优先使用**末梢直接标注（Direct Labeling）**替代外部图例。
+4. **载体专属工程工艺**：
+   - 若为 **ECharts**：强制 \`renderer: 'svg'\` 与 \`grid.containLabel: true\` 防标签截断，数值规范千分位/百分比格式化；
+   - 若为 **Mermaid**：禁止默认刺眼紫蓝！顶部注入自定义 \`%%{ init: { 'theme': 'base', 'themeVariables': { ... } } }%%\` 与克制 \`classDef\`，节点文案简短不撑爆方框；
+   - 若为 **SVG 架构图 / 图标**：统一画布 \`viewBox\`、统一描边粗细（如 \`1.5px\`）与圆角、文字字号 ≥ \`12px\`、严禁连线穿字。
+
+直接输出完整可直接渲染/粘贴的代码，并在末尾用 2 行说明色彩聚焦逻辑与需核验的标签防重叠点。`
+  },
+  {
+    id: "ds-08",
+    title: "视频后期视觉包装、代码动效与调色字幕美学（Remotion / Manim / 影调）",
+    category: "🎨 美化设计",
+    summary: "与底层 AI 生成视频互补，专攻成片高级感：Remotion/Manim 代码动效字卡、电影级三段调色参数（DaVinci/剪映）与高级感字幕安全区排版。",
+    source: "实操改编 · Remotion Agent Skills / Manim CE × Film Grading Craft (2026-12 核验)",
+    sourceUrl: "https://www.remotion.dev/docs/",
+    techniqueNote: "实操改编（2026-12 核验）：结合 Remotion React / Manim Python 代码驱动包装（constants-first 常量区 + `spring()` 物理缓动）与三段影调控制，兼顾不同平台界面安全区实机预览核对。",
+    modelHint: "Claude / Gemini / GPT-5",
+    tags: ["视频包装", "Remotion", "Manim", "调色LUT", "字幕美学"],
+    pinned: false,
+    useCount: 0,
+    createdAt: now,
+    updatedAt: now,
+    content: `请为我的视频成片提供专业级后期视觉包装方案与可执行代码/参数：
+- **视频类型与画幅**：{{视频类型与画幅}}（如：B站 16:9 知识深度视频 / 抖音 9:16 竖屏口播 / 产品发布演示片）
+- **本次包装任务重点**：{{包装任务重点}}（可单选或组合：① Remotion React 动效字卡与数据条；② Manim CE 算法/原理动画；③ 电影级调色参数与多素材影调统一；④ 高级感片头、章节卡与字幕排版规范）
+- **流派编号（1–8 或参考调性）**：{{流派编号或风格}}（视频包装高频优选 \`7\` 电影胶片光影 / \`4\` 瑞士网格 / \`2\` Linear工业暗色 / \`6\` 新粗野波普）
+
+必须遵守的视频视觉美学铁律：
+1. **封杀廉价综艺土味**：严禁大红大黄粗黑描边花字、满屏乱飞贴纸、过度闪白与毫无节奏的旋转转场；动效必须严格踩住口播语义停顿与画面留白。
+2. **字幕与可配置安全区规范**：明确字体、字号占比（建议约画高 3.8%–5%）、字距、克制暗部投影或低不透明度底条；将平台安全区（抖音底部文案/右侧交互栏、B站进度条）写成**可配置边距常量**并提醒用目标 App 预览框二次核对是否遮挡，重点词仅用 1 个主强调色高亮。
+3. **调色与影调统一**：给出清晰三段色彩方向（阴影冷暖倾向 / 中间调肤色保真 / 高光滚降与饱和度收敛）、颗粒与暗角克制阈值，并兼容 DaVinci Resolve / 剪映参数语言。
+4. **代码动效工程规范（如涉及 Remotion / Manim）**：顶部集中定义 \`THEME / COLORS / SAFE_AREA / TIMING\` 常量区（优先 OKLCH/Hex）、使用 \`spring()\` 物理缓动与帧精确编排，确保开箱可渲染不穿字。
+
+请先输出 5 行《视频视觉包装定调单》（影调/色板/字体安全区/节奏原则），随后直接交付对应的**完整代码（Remotion/Manim）或可直接照抄的调色与字幕参数表**。`
+  },
+  {
+    id: "ds-09",
+    title: "PPT 演示文稿 / 汇报 PDF / 长文笔记去土味排版引擎（反卡片汤）",
+    category: "🎨 美化设计",
+    summary: "把平庸文字大纲直接升格为设计工作室级幻灯片与长文版式：强力封杀“一页塞三张圆角图标卡”的 AI 卡片汤，支持 Slidev / Marp / PPT / HTML-PDF / Obsidian。",
+    source: "实操改编 · Slidev / Marp Editorial Presentation & Anti-Slop Layout (2026-12 核验)",
+    sourceUrl: "https://sli.dev/",
+    techniqueNote: "实操改编（2026-12 核验）：基于 2026 演示文档反 AI 味规范（No Card Soup、禁无意义图标堆砌、交替版式节奏），修正 CJK 行宽测量方式（以实际汉字字宽 `em` 与渲染测量为准，不误用 ASCII `ch`）。",
+    modelHint: "Claude / Gemini / GPT-5",
+    tags: ["PPT美化", "Slidev", "Marp", "文档排版", "反卡片汤"],
+    pinned: false,
+    useCount: 0,
+    createdAt: now,
+    updatedAt: now,
+    content: `请把下方原始大纲/文档美化重构为高质感演示文稿或出版级排版文档：
+- **目标载体**：{{文档或演示载体}}（如：Slidev Markdown / Marp / PowerPoint 逐页版式脚本 / HTML+CSS 打印 PDF / Obsidian 长文笔记排版）
+- **风格流派（1–8 编号、组合或自定义）**：{{流派编号或风格}}（汇报与长文优选 \`1\` 暖纸报刊 / \`4\` 瑞士国际网格 / \`2\` Linear暗色）
+- **使用场景与受众**：{{使用场景}}（如：学术汇报 / 产品宣讲 / 个人深度复盘笔记）
+
+必须严格执行以下「反 AI 卡片汤」版式铁律：
+1. **No Card Soup（封杀卡片汤）**：严禁把每一条观点都塞进圆角投影框里，严禁在每条列表前硬配无意义的装饰小图标！用**超大字号反差、≥35% 留白、1px 细线与非对称网格**拉开层级。
+2. **节奏交替（一页一焦点）**：若为 PPT/幻灯片，**严禁连续 3 页套用“标题+三栏框”相同版式**；必须交替编排「全屏大数字冲击页 / 左右 6:4 非对称拆分页 / 极简对比表 / 纯排版核心判断页 / 图文呼吸页」，单页正文严格控制在 ≤ 70 字（把演讲者该用嘴说的话放到讲者备注里）。
+3. **中文长文与印刷舒适度**：若为报告 PDF 或长文笔记，单行正文控制在 **约 35–42 个汉字**（按实际中文字体与容器宽度实测，CSS 可参考 \`max-width: 38em–44em\`，勿把英文 \`ch\` 误当汉字数）、行高 \`1.65–1.8\`、段前段后留足呼吸、表格与引文框样式极简克制，绝不制造密不透风的文字墙。
+
+请先输出 4 行《版式宪法》（色板 Hex、中西文字阶、留白比例、版式节奏表），再直接输出完整可用的 Slidev/Marp/HTML-CSS 代码或逐页 PPT 视觉分镜指令。
+
+<content>
+{{原始大纲或正文}}
+</content>`
+  },
+  {
+    id: "ds-10",
+    title: "3D 空间视觉 / WebGL·TSL Shader 与品牌全套 VI 延展设计师",
+    category: "🎨 美化设计",
+    summary: "攻克高阶视觉美化：按 5 段规约编写零 React 重渲染、按设备预算动态限 DPR 的 Three.js/R3F/TSL·GLSL 动效，或延展完整跨媒介品牌 VI。",
+    source: "实操改编 · Three.js TSL & React Three Fiber Performance Craft (2026-12 核验)",
+    sourceUrl: "https://threejs.org/docs/",
+    techniqueNote: "实操改编（2026-12 核验）：结合 Three.js TSL（WebGL/WebGPU 演进）与 R3F `useRef+useFrame` 架构，补齐动态 DPR 性能预算、`webglcontextlost` 恢复与资源 `dispose()` 护栏，同步覆盖品牌全套 VI 延展。",
+    modelHint: "Claude / Gemini / GPT-5",
+    tags: ["3D视觉", "Three.js", "WebGL Shader", "品牌VI", "空间界面"],
+    pinned: false,
+    useCount: 0,
+    createdAt: now,
+    updatedAt: now,
+    content: `请帮我完成高阶「3D 空间界面 / Shader 动效」或「品牌全套 VI 视觉延展」设计：
+- **任务方向**：{{任务方向3D或品牌VI}}（① Three.js / React Three Fiber 3D 空间主视觉；② GLSL / TSL 程序化 Shader 材质与光效；③ 品牌全套 VI 视觉识别系统延展）
+- **核心主题与材质调性**：{{核心主题与材质调性}}（可参考流派 \`8\` 触感3D空间——磨砂亚克力/哑光陶瓷/拉丝金属，或叠加其他流派 1–7）
+- **目标引擎或落地载体**：{{目标引擎或落地载体}}（如：React Three Fiber + Drei / 原生 Three.js TSL·WebGPU / Blender 棚拍布光方案 / 品牌跨媒介 VI 手册）
+
+请按所选方向严格执行对应专业红线：
+1. **若为 3D / WebGL·TSL Shader**：
+   - **5 段精确设计规约**：先写清「几何载体 → 数学核心（如 Simplex Noise / SDF / Fresnel 菲涅尔边缘光）→ 交互与时间阻尼（lerp）→ PBR 物理材质与三点柔光棚拍（拒绝廉价霓虹泛光泛滥）→ 设备性能预算」。
+   - **性能与可靠性铁律**：严禁在 \`useFrame\` 中调用 React \`useState\` 触发重渲染，所有 \`uTime / uPointer\` 一律通过 \`useRef\` 原地更新；按目标设备性能预算动态限制分辨率（如桌面端上限 \`dpr={[1, 2]}\`，移动端/低功耗集显降为 \`1–1.5\`）；必须显式处理 **\`webglcontextlost\` 恢复/兜底、\`geometry/material/texture.dispose()\` 释放，以及低端设备或 \`prefers-reduced-motion\` 的静态底图优雅降级**。
+2. **若为品牌全套 VI 视觉延展**：
+   - 一次输出完整 5 件套：① Logo 几何网格比例与最小安全留白；② 主/辅/中性色彩体系（Hex + OKLCH + 印刷参考色值）；③ 中英品牌字体与禁止变形红线；④ 质感图形符号（Supergraphic）延展规则；⑤ 跨媒介落地规范（App 图标 / 社媒头像封面 / 网页首屏 / PPT 母版 / 视频角标统一对齐）。
+
+先输出 5 行核心视觉与架构定调，随后直接交付可直接运行的代码或完整结构化 VI 规范手册。`
+  },
+  {
+    id: "ds-11",
+    title: "多模态视觉红队走查官（截图/代码逐项验收 · 反 AI 模板门控）",
+    category: "🎨 美化设计",
+    summary: "交付前独立隔轮验收（Stage 3）：模拟苛刻设计总监审截图或代码，专杀 AI 模板味、对比度翻车与高 DPI 糊字，严格区分「实测/推断/缺证据」。",
+    source: "实操改编 · Anthropic Harness Visual Evaluator & pbakaus/impeccable Audit (2026-12 核验)",
+    sourceUrl: "https://anthropic.com/engineering/harness-design-long-running-apps",
+    techniqueNote: "实操改编（2026-12 核验）：借鉴 Anthropic Harness「生成者与评审者分离」与 Impeccable audit 量规，增设【实测确认 / 代码推断 / 缺图缺设备待核验】三态证据标注，杜绝仅凭代码或仅凭截图瞎下定论。",
+    modelHint: "Claude / Gemini / GPT-5",
+    tags: ["视觉红队", "UI走查", "反AI模板", "对比度验收", "Impeccable"],
+    pinned: true,
+    useCount: 0,
+    createdAt: now,
+    updatedAt: now,
+    content: `请你担任严苛的首席视觉设计总监，对下方 <visual_target>（或我附上的渲染截图）执行「多模态视觉红队走查」。默认将其视为**待挑刺的未验收半成品**，严禁礼貌夸奖、严禁“整体不错、小瑕疵无伤大雅”类和稀泥废话。
+
+- **验收对象与目标设备**：{{验收对象与目标设备}}（如：Windows 125% DPI 桌面端 / 桌面+375px 手机网页 / 小红书封面图 / 视频包装画面 / PPT）
+- **预期流派或审美标准**：{{预期流派或审美标准}}
+
+**证据诚实铁律**：每条缺陷与核验项都必须标明证据来源与观测条件——\`【截图观察】\`（仅代表当前所附静态截图可见的布局/视觉问题，不代表目标设备真机或全部交互态）/ \`【计算/代码推断】\`（基于明确色值计算对比度或从源码结构推断的渲染风险）/ \`【缺设备/缺交互态待实测】\`（未附截图、缺目标设备高 DPI 真机渲染或缺少 hover/focus/错误态源码时必须如实标出，绝不靠猜宣称“已达标”）。
+
+请严格按以下 6 维逐项查杀缺陷：
+1. **AI 模板味与显土查杀**：是否残留紫蓝渐变、三栏等高发光卡、无意义毛玻璃压正文、Emoji 冒充正式图标、廉价粗边框/杂乱阴影或假数据堆砌？
+2. **信息层级与 3 秒焦点**：首屏/主视觉是否一眼分清主次？有没有字阶扁平、主按钮埋没或留白窒息/散架？
+3. **色彩与 WCAG 可读性**：正文对比度是否达标（≥ 4.5:1）？暗色模式是否过黑刺眼眩光？强调色是否泛滥导致全屏都在喊重点？
+4. **中西文排版与高 DPI 实机坑**：中文行高是否挤死、中文字重在 Windows 125% DPI 下是否发虚、标题是否尴尬断词折行、数字列是否缺少 \`tabular-nums\` 抖动？
+5. **多视口与极端边界态**：窄屏/小窗是否横向溢出、长标题/超长用户名是否撑破布局、空状态/报错态/禁用态与键盘焦点态是否缺失或难看？
+6. **跨元素一致性**：圆角、间距步进（8px）、图标线宽与动效节奏是否前后打架？
+
+输出格式（强制按严重度排序）：
+- **【P0 致命缺陷｜必须立刻打回修改】**：证据标签 + 精确位置 + 为什么炸了 + 可直接复制的最小 CSS/XAML/参数修复补丁
+- **【P1 明显显土｜强烈建议修改】**：同上
+- **【P2 精修加分｜有余力再调】**：限 ≤ 3 条最高杠杆细节
+- **【缺证据待核验清单】**：明确列出本轮因缺截图/缺真机/缺交互源码而无法坐实的项
+- **【最终验收判决】**：明确给出 \`通过 / 修正 P0 后通过 / 打回重做\`
+
+<visual_target>
+{{待验收代码或截图说明}}
+</visual_target>`
   }
 ];
 
@@ -1291,6 +1641,7 @@ function validatePrompts(list) {
     "🧠 推理与深度分析",
     "🧩 上下文与Agent",
     "🧭 复盘与规划",
+    "🎨 美化设计",
     "💻 编程与审查",
     "✍️ 写作与去AI味",
     "🎬 生图与视频",
@@ -1305,6 +1656,32 @@ function validatePrompts(list) {
     if (!p.title || !p.content || p.content.length < 80) throw new Error(`Too short or missing content on ${p.id}`);
     if (!p.source || !p.techniqueNote) throw new Error(`Missing source/techniqueNote on ${p.id}`);
   }
+}
+
+// Known unmodified legacy curated baselines (SHA-256 of canonical 9 editable fields:
+// title, category, summary, content, source, sourceUrl, techniqueNote, modelHint, tags — NO whitespace stripping).
+// Allows default non-destructive seeding to safely auto-migrate ONLY strictly unmodified legacy v1.0 dev-04,
+// while 100% preserving any user edit to ANY editable field (title/tags/summary/content/whitespace) AND user's pinned/useCount/createdAt.
+export const LEGACY_CURATED_BASELINES = {
+  "dev-04": new Set([
+    "85b2dfbda670402326407e442f2c74d999bbc4da64c45a8c97bb89a533a99a4a", // v1.0 legacy dev-04 (LF)
+    "061e26a2a68237eb88dc97dcb28cdbc398d723a6384955ac54e8bbef65178f1e", // v1.0 legacy dev-04 (CRLF)
+  ]),
+};
+
+export function computePromptBaselineHash(item) {
+  const canonical = JSON.stringify({
+    title: String(item?.title ?? ""),
+    category: String(item?.category ?? ""),
+    summary: String(item?.summary ?? ""),
+    content: String(item?.content ?? ""),
+    source: String(item?.source ?? ""),
+    sourceUrl: String(item?.sourceUrl ?? ""),
+    techniqueNote: String(item?.techniqueNote ?? ""),
+    modelHint: String(item?.modelHint ?? ""),
+    tags: Array.isArray(item?.tags) ? item.tags.map(String) : [],
+  });
+  return createHash("sha256").update(canonical, "utf8").digest("hex");
 }
 
 export function mergeCuratedWithExisting(existingPrompts, curatedList, { reset = false, upgradeCurated = false } = {}) {
@@ -1329,12 +1706,17 @@ export function mergeCuratedWithExisting(existingPrompts, curatedList, { reset =
     if (!curatedIds.has(raw.id)) userItems.push(sanitized);
   }
 
-  // Default non-destructive mode: preserve user edits on existing curated IDs and only insert missing curated IDs.
+  // Default non-destructive mode:
+  // - Insert missing curated IDs
+  // - Safely auto-migrate existing curated cards ONLY if ALL 9 editable fields exactly match a known unmodified legacy baseline hash
+  // - Strictly preserve any hand-edited curated cards (even title/tags/whitespace-only edits) AND always preserve user's pinned/useCount/createdAt
   // With upgradeCurated=true: refresh curated copy while keeping user's pinned/useCount/createdAt.
   const mergedCurated = curatedList.map((fresh) => {
     const prev = existingById.get(fresh.id);
     if (!prev) return { ...fresh, tags: [...fresh.tags] };
-    if (!upgradeCurated) return prev;
+    const legacyHashes = LEGACY_CURATED_BASELINES[fresh.id];
+    const matchesUnmodifiedLegacy = Boolean(legacyHashes && legacyHashes.has(computePromptBaselineHash(prev)));
+    if (!upgradeCurated && !matchesUnmodifiedLegacy) return prev;
     return {
       ...fresh,
       tags: [...fresh.tags],
@@ -1345,6 +1727,15 @@ export function mergeCuratedWithExisting(existingPrompts, curatedList, { reset =
   });
 
   return [...userItems, ...mergedCurated];
+}
+
+export function loadExistingPromptsStrict(filePath) {
+  const prevRaw = readFileSync(filePath, "utf8").replace(/^\uFEFF/, "");
+  const prevPayload = JSON.parse(prevRaw);
+  if (!prevPayload || typeof prevPayload !== "object" || !Array.isArray(prevPayload.prompts)) {
+    throw new Error(`Invalid prompts.json schema at ${filePath}: top-level "prompts" array is missing or corrupted. Refusing to overwrite.`);
+  }
+  return prevPayload.prompts;
 }
 
 const selfPath = fileURLToPath(import.meta.url);
@@ -1360,9 +1751,7 @@ if (isDirectRun) {
 
   let existingPrompts = [];
   if (!reset && existsSync(outPath)) {
-    const prevRaw = readFileSync(outPath, "utf8").replace(/^\uFEFF/, "");
-    const prevPayload = JSON.parse(prevRaw);
-    if (Array.isArray(prevPayload?.prompts)) existingPrompts = prevPayload.prompts;
+    existingPrompts = loadExistingPromptsStrict(outPath);
   }
 
   const merged = mergeCuratedWithExisting(existingPrompts, CURATED_PROMPTS, { reset, upgradeCurated });
@@ -1377,7 +1766,7 @@ if (isDirectRun) {
   try {
     writeFileSync(tmpPath, jsonText, "utf8");
     if (existsSync(outPath)) {
-      try { copyFileSync(outPath, `${outPath}.bak`); } catch { }
+      copyFileSync(outPath, `${outPath}.bak`);
     }
     renameSync(tmpPath, outPath);
   } catch (err) {

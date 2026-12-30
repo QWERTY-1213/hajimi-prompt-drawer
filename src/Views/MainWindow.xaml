@@ -185,28 +185,32 @@
                         </Button>
                     </Grid>
 
-                    <!-- Row 2: Unified Search & Sort Dock -->
+                    <!-- Row 2: Unified Search, Thinking Trigger & Sort Dock -->
                     <Grid Grid.Row="2" Margin="0,0,0,9">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <Grid Grid.Column="0">
-                            <TextBox x:Name="SearchBox" Style="{StaticResource DarkTextBox}" Padding="28,7,26,7"
-                                     TextChanged="SearchBox_TextChanged"/>
+                            <TextBox x:Name="SearchBox" Style="{StaticResource DarkTextBox}" Padding="28,7,26,7" MaxLength="600"
+                                     TextChanged="SearchBox_TextChanged" PreviewKeyDown="SearchBox_PreviewKeyDown"/>
                             <Path Data="M6,1 A5,5 0 1,0 6,11 A5,5 0 1,0 6,1 M9.8,9.8 L13,13"
                                   Stroke="{StaticResource TextMuted}" StrokeThickness="1.4"
                                   Width="12" Height="12" Stretch="Uniform" IsHitTestVisible="False"
                                   HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0"/>
-                            <TextBlock x:Name="SearchPlaceholder" Text="检索标题、正文、模型或来源（Veo / 去AI味 / Karpathy）…"
-                                       Foreground="{StaticResource TextMuted}" FontSize="12" IsHitTestVisible="False"
+                            <TextBlock x:Name="SearchPlaceholder" Text="搜词，或直接说需求（如：我想做一个小程序 · 回车思考）…"
+                                       Foreground="{StaticResource TextMuted}" FontSize="11.5" IsHitTestVisible="False"
                                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="29,0,26,0"/>
                             <Button x:Name="ClearSearchBtn" Content="✕" Visibility="Collapsed"
                                     HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0"
                                     Background="Transparent" Foreground="{StaticResource TextSecondary}" BorderThickness="0"
                                     Cursor="Hand" FontSize="11" Padding="4,2" Click="ClearSearchBtn_Click"/>
                         </Grid>
-                        <ComboBox x:Name="SortCombo" Grid.Column="1" Width="94" Margin="6,0,0,0"
+                        <Button x:Name="AiThinkBtn" Grid.Column="1" Content="🧠 思考" Style="{StaticResource AmberBtn}"
+                                Margin="5,0,0,0" Padding="8,7" FontSize="11.5" Click="AiThinkBtn_Click"
+                                ToolTip="按回车或点此触发 AI 深度思考检索（平时打字已自动启用离线本地意图匹配；断网/无 Key 自动回退本地）"/>
+                        <ComboBox x:Name="SortCombo" Grid.Column="2" Width="88" Margin="5,0,0,0"
                                   SelectionChanged="SortCombo_SelectionChanged" FontSize="11.5"
                                   VerticalContentAlignment="Center">
                             <ComboBoxItem Content="置顶优先" IsSelected="True"/>
@@ -221,8 +225,68 @@
                         <StackPanel x:Name="CategoryChipsPanel" Orientation="Horizontal"/>
                     </ScrollViewer>
 
-                    <!-- Row 4: Contextual Multi-Select Bar & Persistent Playbook Next-Step Strip (0px when idle) -->
+                    <!-- Row 4: Contextual Smart Search, Multi-Select Bar & Persistent Playbook Next-Step Strip (0px when idle) -->
                     <StackPanel Grid.Row="4">
+                        <!-- Smart Thinking Search Banner (0px when idle or plain literal search) -->
+                        <Border x:Name="SmartSearchBanner" Visibility="Collapsed"
+                                Background="#142132" BorderBrush="#345A8A" BorderThickness="1"
+                                CornerRadius="8" Padding="9,7" Margin="0,0,0,8">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,5">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                                        <Button x:Name="SmartSearchUpgradeAiBtn" Content="🧠 AI深思" Style="{StaticResource AmberBtn}"
+                                                Padding="7,2.5" FontSize="10.5" Margin="0,0,4,0" Click="AiThinkBtn_Click"
+                                                ToolTip="调用大模型对全库做深度意图推理与排序"/>
+                                        <Button x:Name="SmartSearchCancelAiBtn" Content="取消" Style="{StaticResource GhostIconBtn}"
+                                                Padding="6,2" FontSize="10.5" Margin="0,0,4,0" Foreground="#F28B82"
+                                                Visibility="Collapsed" Click="CancelAiThinkBtn_Click"/>
+                                        <Button x:Name="SmartSearchLiteralBtn" Content="仅字面" Style="{StaticResource GhostIconBtn}"
+                                                Padding="6,2" FontSize="10.5" Click="SmartSearchLiteralBtn_Click"
+                                                ToolTip="暂时关闭意图思考，只做严格字面包含匹配"/>
+                                    </StackPanel>
+                                    <Grid VerticalAlignment="Center">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border x:Name="SmartSearchModeBadgeBorder" Grid.Column="0" Background="#1D3657" BorderBrush="#3E6CA6"
+                                                BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center">
+                                            <TextBlock x:Name="SmartSearchModeBadgeText" Text="⚡ 本地意图" Foreground="#A8C7FA" FontSize="10" FontWeight="SemiBold"/>
+                                        </Border>
+                                        <TextBlock x:Name="SmartSearchIntentTitleText" Grid.Column="1" Text="需求意图分析"
+                                                   Foreground="{StaticResource TextPrimary}" FontSize="11.5" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </DockPanel>
+
+                                <TextBlock x:Name="SmartSearchSummaryText" Text=""
+                                           Foreground="#C2D8FA" FontSize="11.5" TextWrapping="Wrap" LineHeight="17"/>
+
+                                <TextBlock x:Name="SmartSearchSubtleNoteText" Text="" Visibility="Collapsed"
+                                           Foreground="#FDD663" FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+
+                                <!-- Inline dark first-time remote AI consent strip (zero bright OS popup) -->
+                                <Border x:Name="SmartSearchConsentBar" Visibility="Collapsed"
+                                        Background="#1B2838" BorderBrush="#4C7AB8" BorderThickness="1"
+                                        CornerRadius="6" Padding="8,6" Margin="0,6,0,0">
+                                    <StackPanel>
+                                        <TextBlock x:Name="SmartSearchConsentText" Text="" Foreground="#D2E3FC"
+                                                   FontSize="11" TextWrapping="Wrap" LineHeight="16.5"/>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                                            <Button Content="取消" Style="{StaticResource GhostIconBtn}" Padding="8,3" FontSize="11" Margin="0,0,5,0"
+                                                    Click="SmartSearchConsentCancel_Click"/>
+                                            <Button Content="确认并记住" Style="{StaticResource PrimaryBtn}" Padding="9,3" FontSize="11"
+                                                    Click="SmartSearchConsentAccept_Click"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <Button x:Name="SmartSearchComposeBtn" Visibility="Collapsed"
+                                        Content="⚡ 一键带目标进连招台" Style="{StaticResource PrimaryBtn}"
+                                        Padding="8,5" FontSize="11.5" Margin="0,7,0,0" Click="SmartSearchComposeBtn_Click"/>
+                            </StackPanel>
+                        </Border>
+
                         <!-- Multi-select compose action bar -->
                         <Border x:Name="ComposeSelectBar" Visibility="Collapsed"
                                 Background="#172333" BorderBrush="{StaticResource AccentCopper}" BorderThickness="1"
@@ -384,6 +448,24 @@
                                                             <TextBlock Text="{Binding Source}" Foreground="{StaticResource AccentSand}" FontSize="10.5" TextWrapping="Wrap"/>
                                                         </Border>
                                                     </WrapPanel>
+
+                                                    <!-- Contextual Thinking Search Match Reason (0px when not in smart search) -->
+                                                    <Border Visibility="{Binding HasSearchMatchReason, Converter={StaticResource BoolToVis}}"
+                                                            Background="#162436" BorderBrush="{StaticResource AccentCopper}" BorderThickness="2.5,0,0,0"
+                                                            CornerRadius="0,5,5,0" Padding="8,4.5" Margin="0,1,0,6">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <Border Grid.Column="0" Visibility="{Binding HasSearchMatchBadge, Converter={StaticResource BoolToVis}}"
+                                                                    Background="#1F3859" CornerRadius="4" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Top">
+                                                                <TextBlock Text="{Binding SearchMatchBadge}" Foreground="#A8C7FA" FontSize="10" FontWeight="SemiBold"/>
+                                                            </Border>
+                                                            <TextBlock Grid.Column="1" Text="{Binding SearchMatchReason}" Foreground="#D2E3FC"
+                                                                       FontSize="11" TextWrapping="Wrap" LineHeight="16" VerticalAlignment="Center"/>
+                                                        </Grid>
+                                                    </Border>
 
                                                     <!-- Summary copy with comfortable editorial line-height -->
                                                     <TextBlock Text="{Binding PreviewSnippet}" Foreground="{StaticResource TextSecondary}"

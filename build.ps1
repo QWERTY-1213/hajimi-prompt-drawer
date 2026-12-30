@@ -6,7 +6,7 @@
     .\build.ps1
     .\build.ps1 -Test
     .\build.ps1 -Test -Offline
-    .\build.ps1 -Package -Version v1.0.0
+    .\build.ps1 -Package -Version v1.1.0
 #>
 [CmdletBinding()]
 param(
@@ -135,6 +135,9 @@ function Assert-ZipArchiveValid {
         "LICENSE",
         "THIRD-PARTY-NOTICES.txt",
         "README.md",
+        "docs/design-style-gallery.md",
+        "docs/assets/style-sheet-1-interface.png",
+        "docs/assets/style-sheet-2-multimedia.jpg",
         $ExpectedLauncherName,
         "bin/PromptDrawer.exe",
         "bin/PromptDrawer.dll",
@@ -174,16 +177,16 @@ function Assert-ZipArchiveValid {
             throw "Extracted data/prompts.json ($VariantName) must not have UTF-8 BOM"
         }
         $promptsObj = ([System.Text.Encoding]::UTF8.GetString($promptsBytes)) | ConvertFrom-Json
-        if ($promptsObj.prompts.Count -ne 44) {
-            throw "Extracted data/prompts.json ($VariantName) expected 44 curated prompts, got $($promptsObj.prompts.Count)"
+        if ($promptsObj.prompts.Count -ne 55) {
+            throw "Extracted data/prompts.json ($VariantName) expected 55 curated prompts, got $($promptsObj.prompts.Count)"
         }
 
         $exePath = Join-Path $verifyDir "bin\PromptDrawer.exe"
         $smoke = Invoke-WinExeCapture -FilePath $exePath -ArgumentList @("--self-test") -WorkingDirectory $env:TEMP
-        if ($smoke.ExitCode -ne 0 -or $smoke.StdOut -notmatch "ALL 7 C# SELF-TESTS PASSED") {
+        if ($smoke.ExitCode -ne 0 -or $smoke.StdOut -notmatch "ALL 8 C# SELF-TESTS PASSED") {
             throw "Extracted binary end-to-end smoke test failed ($VariantName, exit=$($smoke.ExitCode)):`nSTDOUT:`n$($smoke.StdOut)`nSTDERR:`n$($smoke.StdErr)"
         }
-        Write-Host "    Archive verified end-to-end ($VariantName): $($entries.Count) entries, 44 prompts, 7/7 C# self-tests from external cwd." -ForegroundColor Green
+        Write-Host "    Archive verified end-to-end ($VariantName): $($entries.Count) entries, 55 prompts, 8/8 C# self-tests from external cwd." -ForegroundColor Green
     } finally {
         if (Test-Path -LiteralPath $verifyDir) {
             Remove-Item -LiteralPath $verifyDir -Recurse -Force -ErrorAction SilentlyContinue
@@ -198,9 +201,9 @@ if ($LASTEXITCODE -ne 0) { throw "dotnet build failed with exit code $LASTEXITCO
 $NodeExe = Resolve-NodeExe
 if (-not $SkipSeed) {
     if (-not $NodeExe) {
-        throw "Node.js (>= 18) not found in PATH or NODE_EXE. Install Node.js to initialize the 44-prompt library, or pass -SkipSeed explicitly to build binary only."
+        throw "Node.js (>= 18) not found in PATH or NODE_EXE. Install Node.js to initialize the 55-prompt library, or pass -SkipSeed explicitly to build binary only."
     }
-    Write-Host "==> Seeding curated 44-prompt library (non-destructive)" -ForegroundColor Cyan
+    Write-Host "==> Seeding curated 55-prompt library (non-destructive)" -ForegroundColor Cyan
     & $NodeExe $SeedScript
     if ($LASTEXITCODE -ne 0) { throw "seed-prompts.mjs failed with exit code $LASTEXITCODE" }
 } else {
@@ -272,11 +275,16 @@ if ($Package) {
             }
             Copy-Item -LiteralPath (Join-Path $RootDir $LauncherFileName) -Destination $stageDir -Force
             Copy-Item -LiteralPath (Join-Path $RootDir "README.md") -Destination $stageDir -Force
+            $stageDocsAssets = Join-Path $stageDir "docs\assets"
+            New-Item -ItemType Directory -Path $stageDocsAssets -Force | Out-Null
+            Copy-Item -LiteralPath (Join-Path $RootDir "docs\design-style-gallery.md") -Destination (Join-Path $stageDir "docs\design-style-gallery.md") -Force
+            Copy-Item -LiteralPath (Join-Path $RootDir "docs\assets\style-sheet-1-interface.png") -Destination (Join-Path $stageDocsAssets "style-sheet-1-interface.png") -Force
+            Copy-Item -LiteralPath (Join-Path $RootDir "docs\assets\style-sheet-2-multimedia.jpg") -Destination (Join-Path $stageDocsAssets "style-sheet-2-multimedia.jpg") -Force
             Copy-Item -LiteralPath (Join-Path $RootDir "LICENSE") -Destination $stageDir -Force
             Copy-Item -LiteralPath (Join-Path $RootDir "THIRD-PARTY-NOTICES.txt") -Destination $stageDir -Force
             Copy-Item -LiteralPath (Join-Path $RootDir "data\settings.example.json") -Destination $stageData -Force
 
-            # Generate a completely clean 44-prompt data/prompts.json isolated inside stageDir
+            # Generate a completely clean 55-prompt data/prompts.json isolated inside stageDir
             & $NodeExe (Join-Path $stageScripts "seed-prompts.mjs")
             if ($LASTEXITCODE -ne 0) { throw "Seeding release stage ($($v.Name)) failed" }
 
@@ -284,19 +292,19 @@ if ($Package) {
             $stagedZipPath = Join-Path $StagedOut $zipName
             New-Utf8ZipFromDirectory -SourceDir $stageDir -ZipPath $stagedZipPath
 
-            # End-to-end verification on the final zip itself (extract -> validate entries & 44 prompts -> run exe from external cwd)
+            # End-to-end verification on the final zip itself (extract -> validate entries & 55 prompts -> run exe from external cwd)
             Assert-ZipArchiveValid -ZipPath $stagedZipPath -VariantName $v.Name -ExpectedLauncherName $LauncherFileName
 
             $stagedZips += $stagedZipPath
         }
 
-        # Write SHA256SUMS.txt inside isolated staging output
+        # Write SHA256SUMS.txt inside isolated staging output (strict LF line endings for cross-platform sha256sum -c)
         $stagedSumPath = Join-Path $StagedOut "SHA256SUMS.txt"
         $sumLines = foreach ($z in $stagedZips) {
             $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $z).Hash.ToLowerInvariant()
             "$hash  $(Split-Path -Leaf $z)"
         }
-        [System.IO.File]::WriteAllLines($stagedSumPath, $sumLines, [System.Text.UTF8Encoding]::new($false))
+        [System.IO.File]::WriteAllText($stagedSumPath, (($sumLines -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
 
         # All checks passed: same-volume directory swap with rollback protection
         if (Test-Path -LiteralPath $BackupReleaseDir) {

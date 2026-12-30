@@ -9,6 +9,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 using PromptDrawer.Models;
 using PromptDrawer.Services;
 using Forms = System.Windows.Forms;
@@ -31,6 +32,11 @@ public partial class MainWindow : Window
     private static readonly SolidColorBrush BrushOk = CreateFrozenBrush(129, 201, 149);       // Google Green 300 (#81C995)
     private static readonly SolidColorBrush BrushWarn = CreateFrozenBrush(253, 214, 99);      // Google Yellow 300 (#FDD663)
     private static readonly SolidColorBrush BrushPinActive = CreateFrozenBrush(138, 180, 248);// Google Blue 300 (#8AB4F8)
+    private static readonly SolidColorBrush BrushSmartLocalBg = CreateFrozenBrush(29, 54, 87);
+    private static readonly SolidColorBrush BrushSmartLocalBd = CreateFrozenBrush(62, 108, 166);
+    private static readonly SolidColorBrush BrushSmartLoadingBg = CreateFrozenBrush(33, 52, 82);
+    private static readonly SolidColorBrush BrushSmartAiBg = CreateFrozenBrush(23, 56, 40);
+    private static readonly SolidColorBrush BrushSmartFallbackBg = CreateFrozenBrush(56, 44, 22);
 
     private readonly PromptStore _store;
     private readonly ComposeQueueStore _queueStore;
@@ -53,6 +59,18 @@ public partial class MainWindow : Window
     private bool _cleanedUp;
     private string _activeCategory = "全部";
     private string _hotkeyLabel = "Alt+P";
+
+    // Dual-gear smart thinking search state
+    private readonly DispatcherTimer _searchDebounceTimer;
+    private CancellationTokenSource? _aiThinkCts;
+    private int _aiThinkEpoch;
+    private long _libraryVersion;
+    private bool _isAiThinking;
+    private bool _literalOnlyOverride;
+    private string _pendingConsentQuery = string.Empty;
+    private List<string> _pendingConsentKeys = new();
+    private SmartSearchResult? _activeAiSearchResult;
+    private SmartSearchResult? _lastSmartResult;
 
     // Pill vertical drag tracking
     private bool _pillMouseDown;
@@ -96,6 +114,13 @@ public partial class MainWindow : Window
         _feishuWatcher = new FeishuInboxWatcher(_settings.FeishuInboxPath, _store.DataDir, _settings.WatchFeishuInbox);
         _feishuWatcher.OnPromptCapturedAsync = HandleIncomingFeishuPromptAsync;
 
+        _searchDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(75) };
+        _searchDebounceTimer.Tick += (_, _) =>
+        {
+            _searchDebounceTimer.Stop();
+            RefreshFilteredList();
+        };
+
         BuildCategoryChips();
         SetupTrayIcon();
         RefreshFilteredList();
@@ -113,11 +138,20 @@ public partial class MainWindow : Window
         Dispatcher.BeginInvoke(action);
     }
 
+    private void InvalidateLibrarySearchState()
+    {
+        _libraryVersion++;
+        CancelAiThinking(refreshUi: false);
+        _activeAiSearchResult = null;
+        PromptSmartSearch.ClearAiCache();
+    }
+
     private void OnExternalDataChanged()
     {
         SafeUiInvoke(() =>
         {
             var expandedIds = _allPrompts.Where(p => p.IsExpanded).Select(p => p.Id).ToHashSet();
+            InvalidateLibrarySearchState();
             _allPrompts = _store.LoadPrompts();
             foreach (var p in _allPrompts)
                 if (expandedIds.Contains(p.Id)) p.IsExpanded = true;
@@ -470,43 +504,393 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ClearAllSearchAnnotations()
+    {
+        foreach (var p in _allPrompts)
+        {
+            p.SearchMatchBadge = string.Empty;
+            p.SearchMatchReason = string.Empty;
+        }
+    }
+
     private void RefreshFilteredList()
     {
         var q = (SearchBox?.Text ?? string.Empty).Trim();
-        IEnumerable<PromptItem> list = _allPrompts;
+        ClearAllSearchAnnotations();
 
+        IEnumerable<PromptItem> categoryPool = _allPrompts;
         if (_activeCategory == "★ 置顶")
-            list = list.Where(p => p.Pinned);
+            categoryPool = categoryPool.Where(p => p.Pinned);
         else if (_activeCategory != "全部")
-            list = list.Where(p => string.Equals(p.Category, _activeCategory, StringComparison.Ordinal));
+            categoryPool = categoryPool.Where(p => string.Equals(p.Category, _activeCategory, StringComparison.Ordinal));
 
-        if (!string.IsNullOrWhiteSpace(q))
+        var categoryList = categoryPool.ToList();
+        List<PromptItem> result;
+
+        if (string.IsNullOrWhiteSpace(q))
         {
-            var terms = q.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            list = list.Where(p => terms.All(t =>
-                p.Title.Contains(t, StringComparison.OrdinalIgnoreCase) ||
-                p.Summary.Contains(t, StringComparison.OrdinalIgnoreCase) ||
-                p.Content.Contains(t, StringComparison.OrdinalIgnoreCase) ||
-                p.Source.Contains(t, StringComparison.OrdinalIgnoreCase) ||
-                p.ModelHint.Contains(t, StringComparison.OrdinalIgnoreCase) ||
-                p.Tags.Any(tag => tag.Contains(t, StringComparison.OrdinalIgnoreCase))));
+            _lastSmartResult = null;
+            UpdateSmartSearchBannerUi(null);
+            result = ApplySortOrder(categoryList);
+        }
+        else if (_activeAiSearchResult is not null && string.Equals(_activeAiSearchResult.Query, q, StringComparison.Ordinal))
+        {
+            var aiMatches = _activeAiSearchResult.Matches;
+            bool crossed = false;
+            if (_activeCategory != "全部")
+            {
+                var catIds = categoryList.Select(p => p.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var filteredAi = aiMatches.Where(m => catIds.Contains(m.Item.Id)).ToList();
+                if (filteredAi.Count > 0) aiMatches = filteredAi;
+                else if (aiMatches.Count > 0) crossed = true;
+            }
+
+            // Rebind displayed matches against live _allPrompts and recompute compose IDs strictly from visible matches
+            var liveById = _allPrompts
+                .GroupBy(p => p.Id, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            var liveAiMatches = aiMatches
+                .Where(m => liveById.ContainsKey(m.Item.Id))
+                .Select(m => m with { Item = liveById[m.Item.Id] })
+                .ToList();
+
+            foreach (var m in liveAiMatches)
+            {
+                m.Item.SearchMatchBadge = m.Badge;
+                m.Item.SearchMatchReason = m.Reason;
+            }
+
+            var filteredComposeIds = PromptSmartSearch.PickRecommendedComposeIds(
+                liveAiMatches, _allPrompts, _activeAiSearchResult.RecommendedComposeIds);
+
+            _lastSmartResult = new SmartSearchResult
+            {
+                SourceKind = _activeAiSearchResult.SourceKind,
+                Query = _activeAiSearchResult.Query,
+                ProviderLabel = _activeAiSearchResult.ProviderLabel,
+                IntentTitle = _activeAiSearchResult.IntentTitle,
+                ThinkingSummary = _activeAiSearchResult.ThinkingSummary,
+                FallbackNotice = _activeAiSearchResult.FallbackNotice,
+                Matches = liveAiMatches,
+                RecommendedComposeIds = filteredComposeIds,
+                FromCache = _activeAiSearchResult.FromCache,
+                CrossedCategoryFilter = crossed,
+                ElapsedMs = _activeAiSearchResult.ElapsedMs
+            };
+            UpdateSmartSearchBannerUi(_lastSmartResult);
+            result = liveAiMatches.Select(m => m.Item).ToList();
+        }
+        else if (_literalOnlyOverride)
+        {
+            _lastSmartResult = null;
+            UpdateSmartSearchBannerUi(null);
+            var lit = PromptSmartSearch.FilterLiteralStrict(q, categoryList);
+            result = ApplySortOrder(lit);
+        }
+        else
+        {
+            // Gear 1: Instant 0ms Local Intent + Literal Engine
+            var smart = PromptSmartSearch.SearchLocal(q, categoryList);
+            bool crossed = false;
+            if (_activeCategory != "全部" && smart.Matches.Count == 0)
+            {
+                var fullSmart = PromptSmartSearch.SearchLocal(q, _allPrompts);
+                if (fullSmart.Matches.Count > 0)
+                {
+                    smart = new SmartSearchResult
+                    {
+                        SourceKind = fullSmart.SourceKind,
+                        Query = fullSmart.Query,
+                        ProviderLabel = fullSmart.ProviderLabel,
+                        IntentTitle = fullSmart.IntentTitle,
+                        ThinkingSummary = fullSmart.ThinkingSummary,
+                        FallbackNotice = fullSmart.FallbackNotice,
+                        Matches = fullSmart.Matches,
+                        RecommendedComposeIds = fullSmart.RecommendedComposeIds,
+                        CrossedCategoryFilter = true
+                    };
+                    crossed = true;
+                }
+            }
+
+            if (smart.SourceKind == SmartSearchSourceKind.LocalIntent || crossed)
+            {
+                foreach (var m in smart.Matches)
+                {
+                    m.Item.SearchMatchBadge = m.Badge;
+                    m.Item.SearchMatchReason = m.Reason;
+                }
+                _lastSmartResult = smart;
+                UpdateSmartSearchBannerUi(smart);
+                result = smart.Matches.Select(m => m.Item).ToList();
+            }
+            else
+            {
+                _lastSmartResult = smart;
+                UpdateSmartSearchBannerUi(null);
+                result = ApplySortOrder(smart.Matches.Select(m => m.Item));
+            }
         }
 
-        int sortMode = SortCombo?.SelectedIndex ?? 0;
-        list = sortMode switch
-        {
-            1 => list.OrderByDescending(p => p.UseCount).ThenByDescending(p => p.Pinned),
-            2 => list.OrderByDescending(p => p.UpdatedAt, StringComparer.Ordinal),
-            _ => list.OrderByDescending(p => p.Pinned).ThenByDescending(p => p.UpdatedAt, StringComparer.Ordinal).ThenByDescending(p => p.UseCount)
-        };
-
-        var result = list.ToList();
         _visiblePrompts.Clear();
         foreach (var item in result) _visiblePrompts.Add(item);
 
         HeaderCountText.Text = $"{result.Count} / {_allPrompts.Count}";
         PillCountText.Text = _allPrompts.Count.ToString();
         EmptyStateText.Visibility = result.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private List<PromptItem> ApplySortOrder(IEnumerable<PromptItem> list)
+    {
+        int sortMode = SortCombo?.SelectedIndex ?? 0;
+        var sorted = sortMode switch
+        {
+            1 => list.OrderByDescending(p => p.UseCount).ThenByDescending(p => p.Pinned),
+            2 => list.OrderByDescending(p => p.UpdatedAt, StringComparer.Ordinal),
+            _ => list.OrderByDescending(p => p.Pinned).ThenByDescending(p => p.UpdatedAt, StringComparer.Ordinal).ThenByDescending(p => p.UseCount)
+        };
+        return sorted.ToList();
+    }
+
+    private void UpdateSmartSearchBannerUi(SmartSearchResult? res)
+    {
+        if (SmartSearchBanner is null) return;
+
+        if (_isAiThinking)
+        {
+            SmartSearchBanner.Visibility = Visibility.Visible;
+            SmartSearchConsentBar.Visibility = Visibility.Collapsed;
+            SmartSearchModeBadgeText.Text = "🧠 AI 思考中…";
+            SmartSearchModeBadgeBorder.Background = BrushSmartLoadingBg;
+            SmartSearchModeBadgeBorder.BorderBrush = BrushPinActive;
+            SmartSearchIntentTitleText.Text = $"正在理解需求（全库 {_allPrompts.Count} 条）";
+            SmartSearchSummaryText.Text = "正在调用大模型分析你的真实场景、分阶段挑选提示词并给出推荐理由（下方先保留本地即时结果）…";
+            SmartSearchSubtleNoteText.Visibility = Visibility.Collapsed;
+            SmartSearchUpgradeAiBtn.Visibility = Visibility.Collapsed;
+            SmartSearchCancelAiBtn.Visibility = Visibility.Visible;
+            SmartSearchLiteralBtn.Visibility = Visibility.Collapsed;
+            SmartSearchComposeBtn.Visibility = Visibility.Collapsed;
+            AiThinkBtn.Content = "⏹ 取消";
+            return;
+        }
+
+        AiThinkBtn.Content = "🧠 思考";
+        SmartSearchCancelAiBtn.Visibility = Visibility.Collapsed;
+
+        bool awaitingConsent = !string.IsNullOrEmpty(_pendingConsentQuery) &&
+                               string.Equals(_pendingConsentQuery, (SearchBox?.Text ?? string.Empty).Trim(), StringComparison.Ordinal);
+        if (!awaitingConsent)
+            SmartSearchConsentBar.Visibility = Visibility.Collapsed;
+
+        if (!awaitingConsent && (res is null || (res.SourceKind != SmartSearchSourceKind.LocalIntent &&
+                            res.SourceKind != SmartSearchSourceKind.AiDeep &&
+                            res.SourceKind != SmartSearchSourceKind.LocalFallback &&
+                            !res.CrossedCategoryFilter)))
+        {
+            SmartSearchBanner.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        SmartSearchBanner.Visibility = Visibility.Visible;
+        SmartSearchLiteralBtn.Visibility = awaitingConsent ? Visibility.Collapsed : Visibility.Visible;
+
+        if (awaitingConsent)
+        {
+            SmartSearchModeBadgeText.Text = "🔐 首次授权";
+            SmartSearchModeBadgeBorder.Background = BrushSmartLocalBg;
+            SmartSearchModeBadgeBorder.BorderBrush = BrushPinActive;
+            SmartSearchUpgradeAiBtn.Visibility = Visibility.Collapsed;
+            SmartSearchIntentTitleText.Text = "确认启用远程 AI 深度思考";
+            SmartSearchSummaryText.Text = "下方已先为你展示离线本地意图匹配；确认后将联网做深度语义推理。";
+            SmartSearchSubtleNoteText.Visibility = Visibility.Collapsed;
+            SmartSearchComposeBtn.Visibility = Visibility.Collapsed;
+            SmartSearchConsentBar.Visibility = Visibility.Visible;
+            return;
+        }
+
+        if (res!.SourceKind == SmartSearchSourceKind.AiDeep)
+        {
+            string timing = res.FromCache ? "缓存" : $"{Math.Max(0.1, res.ElapsedMs / 1000.0):0.0}s";
+            SmartSearchModeBadgeText.Text = $"🧠 AI 思考 · {timing}";
+            SmartSearchModeBadgeBorder.Background = BrushSmartAiBg;
+            SmartSearchModeBadgeBorder.BorderBrush = BrushOk;
+            SmartSearchUpgradeAiBtn.Visibility = Visibility.Collapsed;
+        }
+        else if (res.SourceKind == SmartSearchSourceKind.LocalFallback)
+        {
+            SmartSearchModeBadgeText.Text = "⚡ 本地回退";
+            SmartSearchModeBadgeBorder.Background = BrushSmartFallbackBg;
+            SmartSearchModeBadgeBorder.BorderBrush = BrushWarn;
+            SmartSearchUpgradeAiBtn.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            SmartSearchModeBadgeText.Text = "⚡ 本地意图";
+            SmartSearchModeBadgeBorder.Background = BrushSmartLocalBg;
+            SmartSearchModeBadgeBorder.BorderBrush = BrushSmartLocalBd;
+            SmartSearchUpgradeAiBtn.Visibility = Visibility.Visible;
+        }
+
+        SmartSearchIntentTitleText.Text = string.IsNullOrWhiteSpace(res.IntentTitle) ? "意图检索结果" : res.IntentTitle;
+        SmartSearchSummaryText.Text = string.IsNullOrWhiteSpace(res.ThinkingSummary)
+            ? $"已为你匹配 {res.Matches.Count} 条相关提示词。"
+            : res.ThinkingSummary;
+
+        var notes = new List<string>();
+        if (res.SourceKind == SmartSearchSourceKind.AiDeep && !string.IsNullOrWhiteSpace(res.ProviderLabel))
+            notes.Add($"引擎：{res.ProviderLabel}（AI 理由仅供参考，ID 已锁词库白名单）");
+        if (res.CrossedCategoryFilter)
+            notes.Add($"当前分类「{_activeCategory}」无直接结果，已自动跨全库匹配");
+        if (!string.IsNullOrWhiteSpace(res.FallbackNotice))
+            notes.Add(res.FallbackNotice);
+
+        if (notes.Count > 0)
+        {
+            SmartSearchSubtleNoteText.Text = string.Join(" ｜ ", notes);
+            SmartSearchSubtleNoteText.Foreground = res.SourceKind == SmartSearchSourceKind.AiDeep
+                ? BrushOk
+                : BrushWarn;
+            SmartSearchSubtleNoteText.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            SmartSearchSubtleNoteText.Visibility = Visibility.Collapsed;
+        }
+
+        if (res.RecommendedComposeIds.Count >= 2)
+        {
+            SmartSearchComposeBtn.Content = $"⚡ 一键带目标进连招台（推荐 {res.RecommendedComposeIds.Count} 卡）";
+            SmartSearchComposeBtn.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            SmartSearchComposeBtn.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void CancelAiThinking(bool refreshUi = true)
+    {
+        _aiThinkEpoch++;
+        try { _aiThinkCts?.Cancel(); } catch { }
+        try { _aiThinkCts?.Dispose(); } catch { }
+        _aiThinkCts = null;
+        if (_isAiThinking)
+        {
+            _isAiThinking = false;
+            if (refreshUi) RefreshFilteredList();
+        }
+    }
+
+    private async void TriggerAiThinkSearchAsync()
+    {
+        var q = (SearchBox?.Text ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(q))
+        {
+            SetStatus("💡 先在搜索框描述你想做什么（例如：我想做一个小程序），再点「思考」或按回车", isWarn: true);
+            SearchBox?.Focus();
+            return;
+        }
+
+        var consent = PromptSmartSearch.InspectRemoteConsentNeed(_settings);
+        if (consent.RequiresConsent)
+        {
+            _pendingConsentQuery = q;
+            _pendingConsentKeys = new List<string>(consent.UnconsentedEndpointKeys);
+            SmartSearchConsentText.Text =
+                $"首次向以下远程端点（{consent.ProvidersSummary}）发起 AI 深思：将通过 HTTPS 认证头发送对应环境变量的 API 凭据，并外发经有限规则脱敏的搜索词与匿名编号映射的卡片分类/阶段/标题/标签/显式摘要（绝不发送提示词正文；有限规则无法穷举所有敏感信息，请勿在标题或查询中放机密）。更换或新增远程端点时会再次确认。";
+            UpdateSmartSearchBannerUi(_lastSmartResult);
+            SetStatus("🔐 请先在上方确认一次远程 AI 端点授权（后续自动记住）", isWarn: true);
+            return;
+        }
+
+        _pendingConsentQuery = string.Empty;
+        _literalOnlyOverride = false;
+        _activeAiSearchResult = null;
+
+        if (_activeCategory != "全部")
+        {
+            _activeCategory = "全部";
+            HighlightActiveCategoryChip();
+        }
+
+        int epoch = ++_aiThinkEpoch;
+        long libVer = _libraryVersion;
+        try { _aiThinkCts?.Cancel(); } catch { }
+        try { _aiThinkCts?.Dispose(); } catch { }
+        var cts = new CancellationTokenSource();
+        _aiThinkCts = cts;
+        _isAiThinking = true;
+
+        // Keep local results visible while AI thinks in background
+        RefreshFilteredList();
+        UpdateSmartSearchBannerUi(_lastSmartResult);
+        SetStatus($"🧠 正在思考「{(q.Length <= 18 ? q : q[..18] + "…")}」并检索全库…");
+
+        var snapshot = _allPrompts.ToList();
+        try
+        {
+            var aiResult = await Task.Run(
+                () => PromptSmartSearch.ThinkWithAiAsync(q, snapshot, _settings, cts.Token),
+                cts.Token);
+
+            if (_cleanedUp || epoch != _aiThinkEpoch || libVer != _libraryVersion ||
+                !string.Equals((SearchBox?.Text ?? string.Empty).Trim(), q, StringComparison.Ordinal))
+                return;
+
+            _isAiThinking = false;
+            _activeAiSearchResult = aiResult;
+            RefreshFilteredList();
+
+            if (aiResult.SourceKind == SmartSearchSourceKind.AiDeep)
+            {
+                string speed = aiResult.FromCache ? "命中缓存" : $"{Math.Max(0.1, aiResult.ElapsedMs / 1000.0):0.0}s";
+                SetStatus($"🧠 AI 思考完成（{aiResult.ProviderLabel} · {speed}）：推荐 {aiResult.Matches.Count} 条提示词");
+            }
+            else
+            {
+                SetStatus($"⚡ 已自动回退本地意图思考：推荐 {aiResult.Matches.Count} 条提示词", isWarn: true);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            if (!_cleanedUp && epoch == _aiThinkEpoch)
+            {
+                _isAiThinking = false;
+                RefreshFilteredList();
+                SetStatus("已取消 AI 深度思考，保留本地即时检索");
+            }
+        }
+        catch (Exception ex)
+        {
+            if (!_cleanedUp && epoch == _aiThinkEpoch)
+            {
+                _isAiThinking = false;
+                RefreshFilteredList();
+                SetStatus($"⚠️ AI 思考异常，已保留本地检索：{PromptSmartSearch.RedactSecrets(ex.Message)}", isWarn: true);
+            }
+        }
+    }
+
+    private void SmartSearchConsentAccept_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.AiSearchConsentedEndpoints ??= new List<string>();
+        foreach (var key in _pendingConsentKeys)
+        {
+            if (!_settings.AiSearchConsentedEndpoints.Any(k => string.Equals(k, key, StringComparison.OrdinalIgnoreCase)))
+                _settings.AiSearchConsentedEndpoints.Add(key);
+        }
+        _store.SaveSettings(_settings);
+        _pendingConsentQuery = string.Empty;
+        _pendingConsentKeys.Clear();
+        TriggerAiThinkSearchAsync();
+    }
+
+    private void SmartSearchConsentCancel_Click(object sender, RoutedEventArgs e)
+    {
+        _pendingConsentQuery = string.Empty;
+        _pendingConsentKeys.Clear();
+        RefreshFilteredList();
+        SetStatus("已取消远程 AI 思考，继续使用离线本地意图检索");
     }
 
     // ==================== Header & Toolbar Actions ====================
@@ -642,6 +1026,7 @@ public partial class MainWindow : Window
                     next[idx] = win.ResultItem;
                     if (_store.SavePrompts(next))
                     {
+                        InvalidateLibrarySearchState();
                         _allPrompts = next;
                         SyncComposeSelectionBadges();
                         RefreshFilteredList();
@@ -674,6 +1059,7 @@ public partial class MainWindow : Window
         if (!_store.SavePrompts(next))
             return false;
 
+        InvalidateLibrarySearchState();
         _allPrompts = next;
         if (ensureVisible)
         {
@@ -698,6 +1084,7 @@ public partial class MainWindow : Window
             item.Pinned = !item.Pinned;
             if (_store.SavePrompts(_allPrompts))
             {
+                InvalidateLibrarySearchState();
                 RefreshFilteredList();
                 SetStatus(item.Pinned ? $"★ 已置顶《{item.Title}》" : $"已取消置顶《{item.Title}》");
             }
@@ -799,6 +1186,7 @@ public partial class MainWindow : Window
             var next = _allPrompts.Where(p => p != item).ToList();
             if (_store.SavePrompts(next))
             {
+                InvalidateLibrarySearchState();
                 _allPrompts = next;
                 SyncComposeSelectionBadges();
                 UpdateComposeSelectionBarUi();
@@ -891,6 +1279,8 @@ public partial class MainWindow : Window
         }
     }
 
+    private static readonly int BuiltInPresetCount = PromptWorkflowPlanner.BuildDefaultPresets().Count;
+
     private void UpdateComposeSelectionBarUi()
     {
         int count = _composeSelectedIds.Count;
@@ -898,7 +1288,7 @@ public partial class MainWindow : Window
             ? "多选连招：点下方卡片选入（或直接打开用内置连招）"
             : $"多选连招：已按序选中 {count} 张卡";
         OpenComposeWorkbenchBtn.Content = count == 0
-            ? "⚡ 打开连招编排台（内置 4 套高频连招）"
+            ? $"⚡ 打开连招编排台（内置 {BuiltInPresetCount} 套高频连招）"
             : $"⚡ 对已选 {count} 张卡执行因果排雷与编排";
     }
 
@@ -1241,11 +1631,100 @@ public partial class MainWindow : Window
         var hasText = !string.IsNullOrEmpty(SearchBox.Text);
         SearchPlaceholder.Visibility = hasText ? Visibility.Collapsed : Visibility.Visible;
         ClearSearchBtn.Visibility = hasText ? Visibility.Visible : Visibility.Collapsed;
+        _literalOnlyOverride = false;
+        _activeAiSearchResult = null;
+        _pendingConsentQuery = string.Empty;
+        if (_isAiThinking) CancelAiThinking(refreshUi: false);
+
+        if (_allPrompts.Count > 120)
+        {
+            _searchDebounceTimer.Stop();
+            _searchDebounceTimer.Start();
+        }
+        else
+        {
+            _searchDebounceTimer.Stop();
+            RefreshFilteredList();
+        }
+    }
+
+    private void SearchBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && e.ImeProcessedKey == Key.None)
+        {
+            if (!string.IsNullOrWhiteSpace(SearchBox.Text))
+            {
+                e.Handled = true;
+                _searchDebounceTimer.Stop();
+                TriggerAiThinkSearchAsync();
+            }
+        }
+        else if (e.Key == Key.Escape)
+        {
+            if (_isAiThinking)
+            {
+                e.Handled = true;
+                CancelAiThinking();
+            }
+            else if (!string.IsNullOrEmpty(_pendingConsentQuery))
+            {
+                e.Handled = true;
+                _pendingConsentQuery = string.Empty;
+                RefreshFilteredList();
+            }
+            else if (!string.IsNullOrEmpty(SearchBox.Text))
+            {
+                e.Handled = true;
+                SearchBox.Clear();
+            }
+        }
+    }
+
+    private void AiThinkBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isAiThinking && ReferenceEquals(sender, AiThinkBtn))
+        {
+            CancelAiThinking();
+            return;
+        }
+        TriggerAiThinkSearchAsync();
+    }
+
+    private void CancelAiThinkBtn_Click(object sender, RoutedEventArgs e)
+        => CancelAiThinking();
+
+    private void SmartSearchLiteralBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isAiThinking) CancelAiThinking(refreshUi: false);
+        _activeAiSearchResult = null;
+        _literalOnlyOverride = true;
         RefreshFilteredList();
+        SetStatus("已切换为严格字面包含匹配");
+    }
+
+    private void SmartSearchComposeBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var res = _lastSmartResult;
+        if (res is null || res.RecommendedComposeIds.Count == 0) return;
+
+        var byId = _allPrompts
+            .GroupBy(p => p.Id, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+        var cards = res.RecommendedComposeIds
+            .Where(id => byId.ContainsKey(id))
+            .Select(id => byId[id])
+            .ToList();
+
+        if (cards.Count == 0) return;
+        OpenComposeWorkbench(cards, initialGoal: res.Query, autoLoadDefaultWhenEmpty: false);
     }
 
     private void ClearSearchBtn_Click(object sender, RoutedEventArgs e)
     {
+        CancelAiThinking(refreshUi: false);
+        _activeAiSearchResult = null;
+        _literalOnlyOverride = false;
         SearchBox.Clear();
         SearchBox.Focus();
     }
@@ -1275,6 +1754,7 @@ public partial class MainWindow : Window
     private void ReloadBtn_Click(object sender, RoutedEventArgs e)
     {
         var expandedIds = _allPrompts.Where(p => p.IsExpanded).Select(p => p.Id).ToHashSet();
+        InvalidateLibrarySearchState();
         _allPrompts = _store.LoadPrompts();
         foreach (var p in _allPrompts)
             if (expandedIds.Contains(p.Id)) p.IsExpanded = true;
@@ -1319,6 +1799,8 @@ public partial class MainWindow : Window
         _store.ExternalDataChanged -= OnExternalDataChanged;
         _lanServer.OnPromptReceivedAsync = null;
         _feishuWatcher.OnPromptCapturedAsync = null;
+        _searchDebounceTimer.Stop();
+        CancelAiThinking(refreshUi: false);
 
         var handle = new WindowInteropHelper(this).Handle;
         if (handle != IntPtr.Zero) Win32Helper.UnregisterHotKey(handle, HotkeyId);

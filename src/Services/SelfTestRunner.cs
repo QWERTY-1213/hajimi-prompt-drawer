@@ -24,6 +24,7 @@ public static class SelfTestRunner
             Task.Run(() => TestFeishuWatcherIncrementalAndMalformedLineAsync(results)).GetAwaiter().GetResult();
             TestPromptClassifierAndMultiSplit(results);
             TestWorkflowPlannerAndPlaybookQueue(results);
+            Task.Run(() => TestSmartSearchEngineAndAiContractAsync(results)).GetAwaiter().GetResult();
 
             foreach (var r in results) Console.WriteLine(r);
             Console.WriteLine($"ALL {results.Count} C# SELF-TESTS PASSED.");
@@ -203,6 +204,15 @@ public static class SelfTestRunner
             ("MCP 子代理上下文工程", "设计 Multi-Agent 子代理与 MCP 工具调用工作流编排，编写 CLAUDE.md 防提示词注入。", "🧩 上下文与Agent"),
             ("野生提示词模板化重构", "做提示词元工程与洗稿提纯，将这段文本做成槽位化 Prompt模板并设计 few-shot 评测。", "⚙️ 提示词元工程"),
             ("红队压力测试反阿谀", "请用第一性原理与苏格拉底思维对练，挑出最致命的承重假设与反事实逻辑漏洞。", "🧠 推理与深度分析"),
+            ("跨媒介视觉 DNA 与 Design Tokens", "用 8 大流派与 OKLCH Design Tokens 制定界面美化设计系统，封杀廉价AI模板味与卡片汤。", PromptCategories.DesignCategory),
+            ("存量丑界面无痛整容翻新", "套用 Impeccable 设计动词对现有界面做存量翻新与视觉走查，不动业务逻辑只改配色方案与排版。", PromptCategories.DesignCategory),
+            ("Remotion 视频包装与调色字幕美学", "用 Remotion 与 Manim 做视频包装动效字卡，配套电影级调色规范与字幕排版安全区。", PromptCategories.DesignCategory),
+            ("经济学人 ECharts 图表与 PPT 去土味", "用数据墨水比美化 ECharts SVG 数据可视化与 Slidev PPT美化，彻底消灭卡片汤。", PromptCategories.DesignCategory),
+            ("抖音商品海报设计", "给抖音做海报设计，突出商品卖点并预留网格留白与清晰字阶。", PromptCategories.DesignCategory),
+            ("美化设计 WPF 界面", "帮我设计 WPF 界面，适配 Windows 高DPI 清晰度与低眩光配色方案。", PromptCategories.DesignCategory),
+            ("软件截图精修与多图统一", "把软件裸截图做精修截图包装并统一多图视觉质感。", PromptCategories.DesignCategory),
+            ("美化 Mermaid 架构图", "把这份 Mermaid 架构图美化一下，去掉默认土配色并优化排版。", PromptCategories.DesignCategory),
+            ("封面图设计", "做一个高点击率 B站 封面图设计，强化中文主标题层级与网格留白。", PromptCategories.DesignCategory),
             ("随便记一句", "今天午饭吃黄焖鸡还是牛肉面呢，想想再说。", PromptCategories.InboxCategory),
             ("抖音分享", "https://v.douyin.com/iRNBho6u/ 复制此链接，打开Dou音搜索，直接观看视频！", PromptCategories.InboxCategory),
             ("分享 10 个 Agent 复盘提示词合集长标题", "https://v.douyin.com/iRNBho6u/", PromptCategories.InboxCategory),
@@ -410,7 +420,12 @@ public static class SelfTestRunner
         var mp03 = new PromptItem { Id = "mp-03", Title = "Caveman 极简省 Token 直出", Category = "⚙️ 提示词元工程", Content = "极简省词回答，去掉一切客套。" };
         var rt04 = new PromptItem { Id = "rt-04", Title = "极简直白 4 阶精讲", Category = "🧠 推理与深度分析", Content = "4 阶爬坡精讲与最小手算数值例。" };
         var customDouyin = new PromptItem { Id = "custom-dy", Title = "自定义野生复盘卡", Category = PromptCategories.InboxCategory, Content = "事后复盘最近一周的返工与回滚，沉淀为项目规则。" };
-        var lib = new[] { dev01, rp08, rt01, rt02, rt03, rp01, wr01, dev06, av01, mp03, rt04, customDouyin };
+        var ds01 = new PromptItem { Id = "ds-01", Title = "跨媒介视觉 DNA 与 Design Tokens 宪法", Category = PromptCategories.DesignCategory, Content = "8大流派编号速选与 OKLCH 视觉规范。\n作品：{{产品或作品名称}}" };
+        var dev04 = new PromptItem { Id = "dev-04", Title = "Anthropic 四维高质感网页与前端界面规范", Category = PromptCategories.DesignCategory, Content = "封杀廉价 AI 模板味的高质感前端实现。\n页面：{{页面名称与核心用途}}" };
+        var ds03 = new PromptItem { Id = "ds-03", Title = "物理级微交互与弹簧动效工程规范", Category = PromptCategories.DesignCategory, Content = "弹簧物理参数与 GPU 合成层微交互规范。" };
+        var ds04 = new PromptItem { Id = "ds-04", Title = "存量丑界面无痛整容减法翻新器", Category = PromptCategories.DesignCategory, Content = "不动业务逻辑只改视觉层级与配色。" };
+        var ds11 = new PromptItem { Id = "ds-11", Title = "多模态视觉红队走查官", Category = PromptCategories.DesignCategory, Content = "截图/代码 6 维视觉红队验收。" };
+        var lib = new[] { dev01, rp08, rt01, rt02, rt03, rp01, wr01, dev06, av01, mp03, rt04, customDouyin, ds01, dev04, ds03, ds04, ds11 };
 
         // 1. Real mini-program case: inverted order (dev-01 before rp-08) + rt-01 + rp-01
         var miniPlan = PromptWorkflowPlanner.BuildPlan(new[] { dev01, rp08, rt01, rp01 }, lib, goal: "做一个轻量复习微信小程序", useModifierPatch: true, prefixDuplicateVars: true);
@@ -485,8 +500,10 @@ public static class SelfTestRunner
             using (var qs = new ComposeQueueStore(tmpDir))
             {
                 var init = qs.Load();
-                if (init.Presets.Count < 4)
-                    throw new InvalidOperationException($"Expected >=4 built-in presets, got {init.Presets.Count}");
+                if (init.Presets.Count < 6 ||
+                    !init.Presets.Any(p => p.Id == "preset-ui-design-full") ||
+                    !init.Presets.Any(p => p.Id == "preset-ui-facelift"))
+                    throw new InvalidOperationException($"Expected >=6 built-in presets including design presets, got {init.Presets.Count}");
                 init.ActiveRun = new ActivePlaybookRun
                 {
                     Name = "小程序全周期",
@@ -545,7 +562,10 @@ public static class SelfTestRunner
             (av01, ComposeLayerKey.ExecuteMedia),
             (rt01, ComposeLayerKey.Critique),
             (rp01, ComposeLayerKey.PostMortem),
-            (customDouyin, ComposeLayerKey.PostMortem)
+            (customDouyin, ComposeLayerKey.PostMortem),
+            (ds01, ComposeLayerKey.Calibration),
+            (ds04, ComposeLayerKey.ExecuteCore),
+            (ds11, ComposeLayerKey.Critique)
         };
         foreach (var (card, expectedLayer) in layerChecks)
         {
@@ -554,7 +574,473 @@ public static class SelfTestRunner
                 throw new InvalidOperationException($"Layer index mismatch for {card.Id}: expected {expectedLayer}, got {actual.Key}");
         }
 
-        results.Add("PASS [Workflow]: Causal reorder + 3-bucket split + 7-layer index + Danger/Overlap guards + dup-var prefix + zero-hallucination complements + atomic queue persistence");
+        // 10. Design workflow combos + R1 regressions
+        var designFull = PromptWorkflowPlanner.BuildPlan(new[] { ds11, dev04, ds01 }, lib, goal: "美化我的网页工作台");
+        if (!designFull.WasReordered || designFull.Steps.Count != 3 ||
+            designFull.Steps[0].PromptIds[0] != "ds-01" ||
+            designFull.Steps[1].PromptIds[0] != "dev-04" ||
+            designFull.Steps[2].PromptIds[0] != "ds-11" ||
+            designFull.Steps[2].Bucket != StepBucketKind.NextTurn)
+            throw new InvalidOperationException($"Design full combo plan mismatch: steps={designFull.Steps.Count}");
+
+        var faceliftPlan = PromptWorkflowPlanner.BuildPlan(new[] { ds04, ds11 }, lib);
+        if (faceliftPlan.Steps.Count != 2 || faceliftPlan.Steps[0].PromptIds[0] != "ds-04" ||
+            faceliftPlan.Steps[1].Bucket != StepBucketKind.NextTurn || faceliftPlan.Steps[1].PromptIds[0] != "ds-11")
+            throw new InvalidOperationException("Facelift combo ds-04 + ds-11 must split ds-11 into NextTurn");
+
+        var motionFuse = PromptWorkflowPlanner.BuildPlan(new[] { dev04, ds03 }, lib);
+        if (motionFuse.Steps.Count != 1 || motionFuse.Steps[0].PromptIds.Count != 2)
+            throw new InvalidOperationException("dev-04 + ds-03 complementary design cards should fuse cleanly into Step 1");
+
+        var designComp = PromptWorkflowPlanner.BuildPlan(new[] { ds04 }, lib);
+        if (!designComp.Complements.Any(c => c.Prompt.Id == "ds-01") || !designComp.Complements.Any(c => c.Prompt.Id == "ds-11"))
+            throw new InvalidOperationException("Design complementary recommendations failed to suggest ds-01 and ds-11");
+
+        var newVsRedesign = PromptWorkflowPlanner.BuildPlan(new[] { dev04, ds04 }, lib);
+        if (!newVsRedesign.Risks.Any(r => r.Code == "DESIGN_NEW_VS_REDESIGN") || newVsRedesign.Steps.Count < 2)
+            throw new InvalidOperationException("dev-04 + ds-04 must trigger DESIGN_NEW_VS_REDESIGN and split steps");
+
+        var designContractFuse = PromptWorkflowPlanner.BuildPlan(new[] { ds01, dev01 }, lib);
+        if (designContractFuse.Steps.Count != 1 ||
+            !designContractFuse.Step1MergedText.Contains("视觉 DNA 与 Design Tokens") ||
+            designContractFuse.Step1MergedText.Contains("前沿选型与约束校准"))
+            throw new InvalidOperationException("ds-01 + dev-01 fusion text leaked tech-calibration boilerplate");
+
+        var calOrder = PromptWorkflowPlanner.BuildPlan(new[] { ds01, rp08 }, lib);
+        if (!calOrder.WasReordered || calOrder.Steps[0].PromptIds[0] != "rp-08")
+            throw new InvalidOperationException("ds-01 + rp-08 must reorder tech-calibration rp-08 ahead of visual ds-01");
+
+        var mixedDevDesign = PromptWorkflowPlanner.BuildPlan(new[] { rp08, ds01, rt01 }, lib);
+        if (!mixedDevDesign.Complements.Any(c => c.Prompt.Id == "ds-11"))
+            throw new InvalidOperationException("Mixed dev+design plan with rt-01 must still suggest ds-11 visual red-team");
+
+        var mixedCrowded = PromptWorkflowPlanner.BuildPlan(new[] { dev06, dev04 }, lib);
+        if (!mixedCrowded.Complements.Any(c => c.Prompt.Id == "ds-11") || !mixedCrowded.Complements.Any(c => c.Prompt.Id == "ds-01"))
+            throw new InvalidOperationException("Mixed dev+design crowded complements must prioritize ds-01 and ds-11");
+
+        var redesignPlusMotion = PromptWorkflowPlanner.BuildPlan(new[] { ds04, ds03 }, lib);
+        if (redesignPlusMotion.Steps.Count < 2)
+            throw new InvalidOperationException("ds-04 (minimal-diff facelift) + ds-03 (motion) must split instead of fusing");
+
+        var triConflict = PromptWorkflowPlanner.BuildPlan(new[] { dev04, wr01, ds04 }, lib);
+        if (!triConflict.Risks.Any(r => r.Code == "DESIGN_NEW_VS_REDESIGN") || triConflict.Steps.Count < 2 ||
+            triConflict.Steps[0].PromptIds.Contains("ds-04"))
+            throw new InvalidOperationException("3-card dev-04 + wr-01 + ds-04 must keep ds-04 isolated from Step 1");
+
+        results.Add("PASS [Workflow]: Causal reorder + 3-bucket split + 7-layer index + Design combos & R1/R2 guards + Danger/Overlap guards + dup-var prefix + zero-hallucination complements + atomic queue persistence");
+    }
+
+    private static async Task TestSmartSearchEngineAndAiContractAsync(List<string> results)
+    {
+        PromptSmartSearch.ClearAiCache();
+
+        var rp08 = new PromptItem { Id = "rp-08", Title = "全局规划前沿校准器（GitHub / Google / 硅谷方案）", Category = PromptCategories.ReviewPlanCategory, Summary = "对标成熟开源方案与现实约束", Tags = new() { "全局规划", "选型" }, Content = "技术选型前沿校准" };
+        var dev01 = new PromptItem { Id = "dev-01", Title = "Vibe Coding 四段契约启动包（防 AI 写屎山）", Category = "💻 编程与审查", Summary = "先定目标、Out of Scope 和验收清单", Tags = new() { "软件架构", "防屎山" }, Content = "四段契约启动包" };
+        var dev02 = new PromptItem { Id = "dev-02", Title = "Addy Osmani 工程排错 4 槽高密上下文包", Category = "💻 编程与审查", Summary = "排错症状与堆栈", Tags = new() { "Debug", "排错" }, Content = "排错上下文包" };
+        var dev03 = new PromptItem { Id = "dev-03", Title = "缺陷优先 Diff 代码审查官", Category = "💻 编程与审查", Summary = "专抓真实 Bug 与资源泄漏", Tags = new() { "Code Review", "Bug排查" }, Content = "缺陷优先审查" };
+        var dev04 = new PromptItem { Id = "dev-04", Title = "Anthropic 四维高质感网页与前端界面规范", Category = PromptCategories.DesignCategory, Summary = "消灭廉价 AI 模板味", Tags = new() { "网页美化", "前端UI", "设计质感" }, Content = "前端设计规范" };
+        var ds01 = new PromptItem { Id = "ds-01", Title = "跨媒介视觉 DNA 与 Design Tokens 宪法", Category = PromptCategories.DesignCategory, Summary = "8 大流派编号速选与 OKLCH 色板", Tags = new() { "视觉定调", "Design Tokens", "8大流派" }, Content = "跨媒介视觉 DNA 定调" };
+        var ds02 = new PromptItem { Id = "ds-02", Title = "桌面原生程序 & 小程序 UI 美化专修", Category = PromptCategories.DesignCategory, Summary = "高 DPI 与触控安全区专修", Tags = new() { "桌面程序UI", "小程序UI" }, Content = "WPF 桌面与小程序 UI 美化" };
+        var ds04 = new PromptItem { Id = "ds-04", Title = "存量丑界面无痛整容减法翻新器", Category = PromptCategories.DesignCategory, Summary = "不动业务逻辑无痛整容翻新", Tags = new() { "存量翻新", "无痛整容" }, Content = "存量界面无痛整容" };
+        var ds05 = new PromptItem { Id = "ds-05", Title = "商业海报 / 高点击封面 / 信息图排版美学", Category = PromptCategories.DesignCategory, Summary = "网格留白与中文字阶排版", Tags = new() { "海报排版", "封面设计", "信息图" }, Content = "海报封面信息图排版" };
+        var ds11 = new PromptItem { Id = "ds-11", Title = "多模态视觉红队走查官", Category = PromptCategories.DesignCategory, Summary = "截图代码 6 维视觉红队验收", Tags = new() { "视觉红队", "UI走查" }, Content = "视觉红队走查对比度与DPI" };
+        var rt01 = new PromptItem { Id = "rt-01", Title = "标准红队压力测试协议（反阿谀奉承）", Category = "🧠 推理与深度分析", Summary = "找承重假设与致命硬伤", Tags = new() { "红队", "压力测试" }, Content = "红队压测协议" };
+        var rt02 = new PromptItem { Id = "rt-02", Title = "敌意审稿人 / 挑剔观众公关预演", Category = "🧠 推理与深度分析", Summary = "发稿前模拟挑剔读者挑刺", Tags = new() { "公关预演", "发片前自检" }, Content = "挑剔观众预演" };
+        var rt04 = new PromptItem { Id = "rt-04", Title = "极简直白 4 阶精讲 × 跨模态解释阶梯", Category = "🧠 推理与深度分析", Summary = "最小手算例吃透硬核概念", Tags = new() { "硬核学习", "精讲" }, Content = "极简直白精讲" };
+        var rt06 = new PromptItem { Id = "rt-06", Title = "主动回忆考官 & 错题反演闪卡引擎", Category = "🧠 推理与深度分析", Summary = "期末考证主动回忆抽考", Tags = new() { "期末复习", "闪卡" }, Content = "主动回忆考官" };
+        var wr01 = new PromptItem { Id = "wr-01", Title = "高强度去 AI 味重写引擎", Category = "✍️ 写作与去AI味", Summary = "清除公文腔与机器感", Tags = new() { "去AI味", "改写" }, Content = "去AI味重写" };
+        var wr02 = new PromptItem { Id = "wr-02", Title = "具体化核验通道（零幻觉补细节）", Category = "✍️ 写作与去AI味", Summary = "补齐对象与数据细节", Tags = new() { "具体化", "精修" }, Content = "具体化核验" };
+        var av01 = new PromptItem { Id = "av-01", Title = "Nano Banana / FLUX 叙事级生图公式", Category = "🎬 生图与视频", Summary = "叙事级生图提示词", Tags = new() { "生图", "FLUX" }, Content = "叙事级生图" };
+        var av02 = new PromptItem { Id = "av-02", Title = "Google Veo 3.1 五段电影级公式", Category = "🎬 生图与视频", Summary = "电影级视频提示词", Tags = new() { "Veo 3.1", "AI视频" }, Content = "Veo 视频公式" };
+        var av05 = new PromptItem { Id = "av-05", Title = "参考图局部微调 & 角色一致性锁定", Category = "🎬 生图与视频", Summary = "图生图角色一致", Tags = new() { "图生图", "角色一致性" }, Content = "参考图角色锁定" };
+        var av06 = new PromptItem { Id = "av-06", Title = "语音旁白与配乐双轨提示词", Category = "🎬 生图与视频", Summary = "TTS旁白与Lyria配乐", Tags = new() { "配音TTS", "AI配乐" }, Content = "TTS 旁白配乐" };
+        var rp01 = new PromptItem { Id = "rp-01", Title = "Agent 全局复盘 & 错因沉淀规则闭环", Category = PromptCategories.ReviewPlanCategory, Summary = "复盘返工根因并沉淀规则", Tags = new() { "复盘", "规则沉淀" }, Content = "复盘沉淀规则" };
+        var customMini = new PromptItem
+        {
+            Id = "user@secret-id.example",
+            Title = "微信小程序云开发数据库设计模板",
+            Category = "私密分类-13800138000",
+            Summary = string.Empty,
+            Tags = new() { "微信小程序", "云开发" },
+            Content = new string('x', 4500) + " PRIVATE_RAW_BODY_DO_NOT_LEAK_991122 DEEP_TAIL_TOKEN_5000"
+        };
+
+        var lib = new[] { rp08, dev01, dev02, dev03, dev04, ds01, ds02, ds04, ds05, ds11, rt01, rt02, rt04, rt06, wr01, wr02, av01, av02, av05, av06, rp01, customMini };
+
+        var miniRes = PromptSmartSearch.SearchLocal("我想做一个小程序", lib);
+        if (miniRes.SourceKind != SmartSearchSourceKind.LocalIntent)
+            throw new InvalidOperationException($"Expected LocalIntent for mini-program query, got {miniRes.SourceKind}");
+        var miniIds = miniRes.Matches.Select(m => m.Item.Id).ToList();
+        if (!miniIds.Contains("rp-08") || !miniIds.Contains("dev-01") || !miniIds.Contains("rt-01") || !miniIds.Contains("rp-01") || !miniIds.Contains(customMini.Id))
+            throw new InvalidOperationException($"Mini-program search missed key cards: {string.Join(",", miniIds)}");
+        if (miniRes.RecommendedComposeIds.Count < 2 || !miniRes.RecommendedComposeIds.All(id => miniIds.Contains(id)))
+            throw new InvalidOperationException($"Mini-program compose suggestion invalid: {string.Join(",", miniRes.RecommendedComposeIds)}");
+
+        var writeRes = PromptSmartSearch.SearchLocal("写公众号文章不想有AI味还怕被读者喷", lib);
+        if (writeRes.SourceKind != SmartSearchSourceKind.LocalIntent || !writeRes.Matches.Any(m => m.Item.Id == "wr-01") || !writeRes.Matches.Any(m => m.Item.Id == "rt-02"))
+            throw new InvalidOperationException("Writing intent search failed to surface wr-01 and rt-02");
+
+        var debugRes = PromptSmartSearch.SearchLocal("代码老报错卡顿怎么排查", lib);
+        if (!debugRes.Matches.Any(m => m.Item.Id == "dev-02") || !debugRes.Matches.Any(m => m.Item.Id == "dev-03"))
+            throw new InvalidOperationException("Debug intent search failed to surface dev-02 and dev-03");
+
+        var studyRes = PromptSmartSearch.SearchLocal("期末复习硬核概念看不懂背不下来", lib);
+        if (!studyRes.Matches.Any(m => m.Item.Id == "rt-04") || !studyRes.Matches.Any(m => m.Item.Id == "rt-06"))
+            throw new InvalidOperationException("Study intent search failed to surface rt-04 and rt-06");
+
+        var designRes = PromptSmartSearch.SearchLocal("我的桌面程序界面太丑像AI模板怎么美化翻新", lib);
+        if (designRes.SourceKind != SmartSearchSourceKind.LocalIntent ||
+            !designRes.Matches.Any(m => m.Item.Id == "ds-04") ||
+            !designRes.Matches.Any(m => m.Item.Id == "ds-01") ||
+            !designRes.Matches.Any(m => m.Item.Id == "ds-11"))
+            throw new InvalidOperationException($"Design intent search failed: {string.Join(",", designRes.Matches.Select(m => m.Item.Id))}");
+
+        var posterRes = PromptSmartSearch.SearchLocal("做一张B站高点击封面和信息图排版", lib);
+        if (posterRes.SourceKind != SmartSearchSourceKind.LocalIntent || !posterRes.Matches.Any(m => m.Item.Id == "ds-05"))
+            throw new InvalidOperationException("Poster/infographic intent search failed to surface ds-05");
+
+        var audioRes = PromptSmartSearch.SearchLocal("我想给视频做旁白配音和配乐", lib);
+        if (audioRes.Matches.Count == 0 || audioRes.Matches[0].Item.Id != "av-06" ||
+            audioRes.RecommendedComposeIds.Contains("av-01") || audioRes.RecommendedComposeIds.Contains("av-05"))
+            throw new InvalidOperationException($"Audio query must rank av-06 first and not force image compose: top={audioRes.Matches.FirstOrDefault()?.Item.Id}");
+
+        var litRes = PromptSmartSearch.SearchLocal("Veo", lib);
+        if (litRes.SourceKind != SmartSearchSourceKind.Literal || litRes.Matches.Count != 1 || litRes.Matches[0].Item.Id != "av-02")
+            throw new InvalidOperationException($"Literal query 'Veo' regressed: kind={litRes.SourceKind}, count={litRes.Matches.Count}");
+
+        var longTitleLit = PromptSmartSearch.SearchLocal("微信小程序云开发数据库", lib);
+        if (longTitleLit.SourceKind != SmartSearchSourceKind.Literal || longTitleLit.Matches.Count != 1 || longTitleLit.Matches[0].Item.Id != customMini.Id)
+            throw new InvalidOperationException($"Exact >=8 char title search should stay clean Literal: kind={longTitleLit.SourceKind}");
+
+        var strictById = PromptSmartSearch.FilterLiteralStrict("rp-08", lib);
+        if (strictById.Count != 1 || strictById[0].Id != "rp-08")
+            throw new InvalidOperationException("Unified FilterLiteralStrict failed to match prompt ID");
+
+        var deepTailLit = PromptSmartSearch.FilterLiteralStrict("DEEP_TAIL_TOKEN_5000", lib);
+        if (deepTailLit.Count != 1 || deepTailLit[0].Id != customMini.Id)
+            throw new InvalidOperationException("Full-content literal search missed token past char 4000");
+
+        if (PromptSmartSearch.TryValidateEndpointUrl("http://example.com/v1/chat/completions", out _, out _))
+            throw new InvalidOperationException("Remote cleartext http:// endpoint must be rejected");
+        if (PromptSmartSearch.TryValidateEndpointUrl("https://192.168.1.10/v1/chat/completions", out _, out _))
+            throw new InvalidOperationException("Private RFC1918 https:// endpoint must be rejected");
+        if (PromptSmartSearch.TryValidateEndpointUrl("https://169.254.169.254/latest/meta-data", out _, out _))
+            throw new InvalidOperationException("Cloud metadata IP must be rejected");
+        if (PromptSmartSearch.TryValidateEndpointUrl("https://user:pass@api.example.com/v1", out _, out _))
+            throw new InvalidOperationException("Endpoint containing userinfo credentials must be rejected");
+        if (!PromptSmartSearch.TryValidateEndpointUrl("http://127.0.0.1:11434/v1/chat/completions", out _, out _))
+            throw new InvalidOperationException("Loopback Ollama endpoint should be allowed");
+
+        var tunedUrl = PromptSmartSearch.BuildGeminiGenerateContentUrl("https://generativelanguage.googleapis.com/v1beta", "tunedModels/my-prompt-ranker");
+        if (tunedUrl != "https://generativelanguage.googleapis.com/v1beta/tunedModels/my-prompt-ranker:generateContent")
+            throw new InvalidOperationException($"tunedModels path escaped incorrectly: {tunedUrl}");
+
+        var localTargets = PromptSmartSearch.ResolveAiTargets(new AppSettings { AiSearchProvider = "local", AiSearchApiKeyEnvVar = "PATH" }, out _);
+        if (localTargets.Count != 1 || !localTargets[0].EndpointUrl.Contains("127.0.0.1:11434") || !string.IsNullOrEmpty(localTargets[0].ApiKey))
+            throw new InvalidOperationException("aiSearchProvider=local must never attach any env var key to loopback");
+
+        if (PromptSmartSearch.NormalizeEndpointForCacheKey("https://API.Example.com/v1/A") ==
+            PromptSmartSearch.NormalizeEndpointForCacheKey("https://api.example.com/v1/a") ||
+            PromptSmartSearch.NormalizeEndpointForCacheKey("https://api.example.com/v1/A") ==
+            PromptSmartSearch.NormalizeEndpointForCacheKey("https://api.example.com/v1/A/"))
+            throw new InvalidOperationException("NormalizeEndpointForCacheKey must preserve case-sensitive URL path and trailing slash");
+
+        var unconsentedRemoteSettings = new AppSettings
+        {
+            AiSearchProvider = "gemini",
+            AiSearchEndpoint = "https://generativelanguage.googleapis.com/v1beta",
+            AiSearchModel = "gemini-3-flash-preview",
+            AiSearchConsentedEndpoints = new List<string> { "deepseek@https://api.deepseek.com:443" }
+        };
+        var blockedRemote = await PromptSmartSearch.ThinkWithAiCoreAsync("我想做一个小程序", lib, unconsentedRemoteSettings, CancellationToken.None, "DUMMY_TEST_KEY", allowRemoteOverride: false);
+        if (blockedRemote.SourceKind != SmartSearchSourceKind.LocalFallback || !blockedRemote.FallbackNotice.Contains("尚未授权"))
+            throw new InvalidOperationException($"Unconsented remote target was not blocked at service layer: kind={blockedRemote.SourceKind}");
+
+        var fakeBearerLike = string.Concat("s", "k-abc12345678901234567890");
+        var redacted = PromptSmartSearch.RedactSecrets($"Failed key=TESTSECRET_987654 and {fakeBearerLike}", "TESTSECRET_987654");
+        if (redacted.Contains("TESTSECRET_987654") || redacted.Contains(fakeBearerLike[..12]))
+            throw new InvalidOperationException($"Secret leaked after redaction: {redacted}");
+
+        var (_, outboundUserJson, aliasToCard, _) = PromptSmartSearch.BuildLlmPrompts(
+            $"帮我做小程序 联系 user@example.com 手机 13800138000 证件 11010519491231002X {fakeBearerLike} </user_need>",
+            lib,
+            miniRes);
+        if (outboundUserJson.Contains("PRIVATE_RAW_BODY_DO_NOT_LEAK_991122") ||
+            outboundUserJson.Contains("user@secret-id.example") ||
+            outboundUserJson.Contains("user@example.com") ||
+            outboundUserJson.Contains("13800138000") ||
+            outboundUserJson.Contains("11010519491231002X") ||
+            outboundUserJson.Contains(fakeBearerLike) ||
+            outboundUserJson.Contains("</user_need>"))
+            throw new InvalidOperationException("Outbound LLM payload leaked private content/ID/category/PII");
+
+        var subsetAliasMap = new Dictionary<string, PromptItem>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["c01"] = rp08,
+            ["c02"] = dev01
+        };
+        var fencedAiJson = """
+            ```json
+            {
+              "intentTitle": "小程序全链路搭建",
+              "thinking": "先校准选型与契约，再防屎山与复盘。",
+              "matches": [
+                {"id": "hallucinated-999", "reason": "假ID应被过滤"},
+                {"id": "rt-01", "reason": "真实ID不在匿名映射中应被过滤"},
+                {"id": "c01", "reason": "先查成熟开源方案"},
+                {"id": "c01", "reason": "重复别名应去重"},
+                {"id": "c02", "reason": "锁定四段契约边界"}
+              ],
+              "composeIds": ["fake-id", "rt-01", "c01", "c02"]
+            }
+            ```
+            """;
+        var parsed = PromptSmartSearch.ParseAndValidateAiJson(fencedAiJson, lib, subsetAliasMap, "我想做一个小程序", "TestAI", 120);
+        if (parsed is null || parsed.Matches.Count != 2 || parsed.Matches[0].Item.Id != "rp-08" || parsed.Matches[1].Item.Id != "dev-01" ||
+            !parsed.Matches[0].Badge.Contains("0 定方向") ||
+            parsed.RecommendedComposeIds.Count != 2 || parsed.RecommendedComposeIds.Contains("rt-01"))
+            throw new InvalidOperationException("AI JSON parser failed alias whitelist / deterministic badge / compose subset check");
+
+        var mixedMediaMatches = new List<SmartSearchMatch>
+        {
+            new(av01, 100, "AI #1", "生图", false),
+            new(av06, 90, "AI #2", "配音", false)
+        };
+        var mixedCompose = PromptSmartSearch.PickRecommendedComposeIds(mixedMediaMatches, lib, new[] { "av-01", "av-06" });
+        if (mixedCompose.Count != 0)
+            throw new InvalidOperationException($"Mixed image+audio media compose must be rejected, got: {string.Join(",", mixedCompose)}");
+
+        string capturedGeminiHeader = string.Empty;
+        string capturedGeminiBody = string.Empty;
+        var rp08Alias = aliasToCard.First(kv => kv.Value.Id == "rp-08").Key;
+        var dev01Alias = aliasToCard.First(kv => kv.Value.Id == "dev-01").Key;
+        var wr01Alias = aliasToCard.First(kv => kv.Value.Id == "wr-01").Key;
+        var rt02Alias = aliasToCard.First(kv => kv.Value.Id == "rt-02").Key;
+        var geminiMockJson = """
+            {
+              "candidates": [{
+                "content": {
+                  "parts": [
+                    {"thought": true, "text": "internal scratchpad not valid json {{{"},
+                    {"text": "{\"intentTitle\":\"小程序开发路线\",\"thinking\":\"优先选型校准再写四段契约。\",\"matches\":[{\"id\":\"__RP08__\",\"reason\":\"先校准开源路线\"},{\"id\":\"__DEV01__\",\"reason\":\"锁定开发边界\"}],\"composeIds\":[\"__RP08__\",\"__DEV01__\"]}"}
+                  ]
+                }
+              }]
+            }
+            """.Replace("__RP08__", rp08Alias).Replace("__DEV01__", dev01Alias);
+        await RunLoopbackMockAsync(
+            (reqHead, reqBody) =>
+            {
+                capturedGeminiBody = reqBody;
+                foreach (var line in reqHead.Split('\n'))
+                    if (line.StartsWith("x-goog-api-key:", StringComparison.OrdinalIgnoreCase))
+                        capturedGeminiHeader = line.Split(':', 2)[1].Trim();
+                return (200, null, geminiMockJson);
+            },
+            async baseUrl =>
+            {
+                var st = new AppSettings
+                {
+                    AiSearchProvider = "gemini",
+                    AiSearchEndpoint = baseUrl,
+                    AiSearchModel = "gemini-3-flash-preview",
+                    AiSearchTimeoutSeconds = 5
+                };
+                var res1 = await PromptSmartSearch.ThinkWithAiCoreAsync("我想做一个小程序", lib, st, CancellationToken.None, "MOCK_GEMINI_TOKEN_12345");
+                if (res1.SourceKind != SmartSearchSourceKind.AiDeep || res1.FromCache || res1.Matches.Count != 2 || res1.Matches[0].Item.Id != "rp-08")
+                    throw new InvalidOperationException($"Gemini loopback mock failed: kind={res1.SourceKind}, count={res1.Matches.Count}, notice={res1.FallbackNotice}");
+                if (capturedGeminiHeader != "MOCK_GEMINI_TOKEN_12345")
+                    throw new InvalidOperationException($"Gemini API key header mismatch: {capturedGeminiHeader}");
+                if (capturedGeminiBody.Contains("PRIVATE_RAW_BODY_DO_NOT_LEAK_991122") || capturedGeminiBody.Contains("user@secret-id.example") || capturedGeminiBody.Contains("13800138000"))
+                    throw new InvalidOperationException("Gemini HTTP request body leaked raw prompt content/ID/category!");
+
+                var res2 = await PromptSmartSearch.ThinkWithAiCoreAsync("我想做一个小程序", lib, st, CancellationToken.None, "MOCK_GEMINI_TOKEN_12345");
+                if (!res2.FromCache || res2.Matches.Count != 2)
+                    throw new InvalidOperationException("Session AI search cache did not hit on repeated query");
+            });
+
+        PromptSmartSearch.ClearAiCache();
+        int mockHitCount = 0;
+        await RunLoopbackMockAsync(
+            (_, _) =>
+            {
+                mockHitCount++;
+                if (mockHitCount == 1) PromptSmartSearch.ClearAiCache();
+                return (200, null, geminiMockJson);
+            },
+            async baseUrl =>
+            {
+                var st = new AppSettings
+                {
+                    AiSearchProvider = "gemini",
+                    AiSearchEndpoint = baseUrl,
+                    AiSearchModel = "gemini-3-flash-preview",
+                    AiSearchTimeoutSeconds = 5
+                };
+                var first = await PromptSmartSearch.ThinkWithAiCoreAsync("我想做一个小程序", lib, st, CancellationToken.None, "MOCK_GEMINI_TOKEN_12345");
+                if (first.SourceKind != SmartSearchSourceKind.AiDeep)
+                    throw new InvalidOperationException("Mid-flight race test first call failed");
+                var second = await PromptSmartSearch.ThinkWithAiCoreAsync("我想做一个小程序", lib, st, CancellationToken.None, "MOCK_GEMINI_TOKEN_12345");
+                if (second.FromCache || mockHitCount != 2)
+                    throw new InvalidOperationException($"Stale mid-flight result polluted cache! fromCache={second.FromCache}, hits={mockHitCount}");
+            });
+
+        PromptSmartSearch.ClearAiCache();
+        await RunLoopbackMockAsync(
+            (_, _) => (302, "https://evil.example.invalid/steal", string.Empty),
+            async baseUrl =>
+            {
+                var st = new AppSettings
+                {
+                    AiSearchProvider = "openai-compatible",
+                    AiSearchEndpoint = $"{baseUrl}/v1/chat/completions",
+                    AiSearchModel = "mock-chat",
+                    AiSearchTimeoutSeconds = 5
+                };
+                var res = await PromptSmartSearch.ThinkWithAiCoreAsync("我想做一个小程序", lib, st, CancellationToken.None, null);
+                if (res.SourceKind != SmartSearchSourceKind.LocalFallback || !res.FallbackNotice.Contains("重定向"))
+                    throw new InvalidOperationException($"HTTP 302 redirect was not blocked: kind={res.SourceKind}, notice={res.FallbackNotice}");
+            });
+
+        PromptSmartSearch.ClearAiCache();
+        var hugeBody = new string('X', 300 * 1024);
+        await RunLoopbackMockAsync(
+            (_, _) => (200, null, hugeBody),
+            async baseUrl =>
+            {
+                var st = new AppSettings
+                {
+                    AiSearchProvider = "openai-compatible",
+                    AiSearchEndpoint = $"{baseUrl}/v1/chat/completions",
+                    AiSearchModel = "mock-chat",
+                    AiSearchTimeoutSeconds = 5
+                };
+                var res = await PromptSmartSearch.ThinkWithAiCoreAsync("我想做一个小程序", lib, st, CancellationToken.None, null);
+                if (res.SourceKind != SmartSearchSourceKind.LocalFallback || !res.FallbackNotice.Contains("256 KiB"))
+                    throw new InvalidOperationException($"Oversized response was not rejected: kind={res.SourceKind}, notice={res.FallbackNotice}");
+            });
+
+        PromptSmartSearch.ClearAiCache();
+        var oaiMockJson = """
+            {
+              "choices": [{
+                "message": {
+                  "content": "{\"intentTitle\":\"去AI味精修\",\"thinking\":\"先去机器感再让挑剔观众挑刺。\",\"matches\":[{\"id\":\"__WR01__\",\"reason\":\"清掉套话\"},{\"id\":\"__RT02__\",\"reason\":\"挑剔读者预演\"}],\"composeIds\":[\"__WR01__\",\"__RT02__\"]}"
+                }
+              }]
+            }
+            """.Replace("__WR01__", wr01Alias).Replace("__RT02__", rt02Alias);
+        await RunLoopbackMockAsync(
+            (_, _) => (200, null, oaiMockJson),
+            async baseUrl =>
+            {
+                var st = new AppSettings
+                {
+                    AiSearchProvider = "openai-compatible",
+                    AiSearchEndpoint = $"{baseUrl}/v1/chat/completions",
+                    AiSearchModel = "mock-chat",
+                    AiSearchTimeoutSeconds = 5
+                };
+                var res = await PromptSmartSearch.ThinkWithAiCoreAsync("写公众号去AI味", lib, st, CancellationToken.None, null);
+                if (res.SourceKind != SmartSearchSourceKind.AiDeep || res.Matches.Count != 2 || res.Matches[0].Item.Id != "wr-01")
+                    throw new InvalidOperationException($"OpenAI-compatible mock failed: kind={res.SourceKind}");
+            });
+
+        PromptSmartSearch.ClearAiCache();
+        await RunLoopbackMockAsync(
+            (_, _) => (500, null, "{\"error\":{\"message\":\"upstream overloaded\"}}"),
+            async baseUrl =>
+            {
+                var st = new AppSettings
+                {
+                    AiSearchProvider = "openai-compatible",
+                    AiSearchEndpoint = $"{baseUrl}/v1/chat/completions",
+                    AiSearchModel = "mock-chat",
+                    AiSearchTimeoutSeconds = 5
+                };
+                var fb = await PromptSmartSearch.ThinkWithAiCoreAsync("我想做一个小程序", lib, st, CancellationToken.None, null);
+                if (fb.SourceKind != SmartSearchSourceKind.LocalFallback || !fb.Matches.Any(m => m.Item.Id == "rp-08") || string.IsNullOrWhiteSpace(fb.FallbackNotice))
+                    throw new InvalidOperationException($"HTTP 500 fallback failed: kind={fb.SourceKind}, count={fb.Matches.Count}");
+            });
+
+        PromptSmartSearch.ClearAiCache();
+        results.Add("PASS [SmartSearch]: Local intent + design/poster + full-body literal + per-endpoint consent + ephemeral aliases + media sub-modality guard + SSRF/redirect/256KiB + mid-flight cache race + Gemini/OpenAI mock + fallback");
+    }
+
+    private static async Task RunLoopbackMockAsync(
+        Func<string, string, (int StatusCode, string? Location, string Body)> responder,
+        Func<string, Task> clientAction)
+    {
+        var listener = new TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        using var stopCts = new CancellationTokenSource();
+
+        var serverTask = Task.Run(async () =>
+        {
+            try
+            {
+                while (!stopCts.IsCancellationRequested)
+                {
+                    using var client = await listener.AcceptTcpClientAsync(stopCts.Token);
+                    using var stream = client.GetStream();
+                    var ms = new MemoryStream();
+                    var buf = new byte[4096];
+                    int headerEnd = -1;
+                    int contentLength = 0;
+                    while (true)
+                    {
+                        int read = await stream.ReadAsync(buf, 0, buf.Length, stopCts.Token);
+                        if (read <= 0) break;
+                        ms.Write(buf, 0, read);
+                        var raw = ms.ToArray();
+                        if (headerEnd < 0)
+                        {
+                            var headStr = Encoding.ASCII.GetString(raw);
+                            int idx = headStr.IndexOf("\r\n\r\n", StringComparison.Ordinal);
+                            if (idx >= 0)
+                            {
+                                headerEnd = idx + 4;
+                                foreach (var line in headStr[..idx].Split("\r\n"))
+                                {
+                                    if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase) &&
+                                        int.TryParse(line.Split(':', 2)[1].Trim(), out int cl))
+                                        contentLength = cl;
+                                }
+                            }
+                        }
+                        if (headerEnd >= 0 && raw.Length >= headerEnd + contentLength)
+                            break;
+                    }
+                    var rawAll = ms.ToArray();
+                    var reqHead = Encoding.UTF8.GetString(rawAll, 0, headerEnd > 0 ? headerEnd : rawAll.Length);
+                    var reqBody = headerEnd > 0 && rawAll.Length > headerEnd
+                        ? Encoding.UTF8.GetString(rawAll, headerEnd, rawAll.Length - headerEnd)
+                        : string.Empty;
+                    var (status, location, body) = responder(reqHead, reqBody);
+                    var bodyBytes = Encoding.UTF8.GetBytes(body);
+                    var reason = status switch { 200 => "OK", 302 => "Found", _ => "Internal Server Error" };
+                    var locHeader = string.IsNullOrEmpty(location) ? string.Empty : $"Location: {location}\r\n";
+                    var resp = $"HTTP/1.1 {status} {reason}\r\n{locHeader}Content-Type: application/json; charset=utf-8\r\nContent-Length: {bodyBytes.Length}\r\nConnection: close\r\n\r\n";
+                    var respBytes = Encoding.UTF8.GetBytes(resp);
+                    await stream.WriteAsync(respBytes, stopCts.Token);
+                    if (bodyBytes.Length > 0)
+                        await stream.WriteAsync(bodyBytes, stopCts.Token);
+                }
+            }
+            catch { /* expected on shutdown */ }
+        });
+
+        try
+        {
+            await clientAction($"http://127.0.0.1:{port}");
+        }
+        finally
+        {
+            stopCts.Cancel();
+            listener.Stop();
+            try { await serverTask.WaitAsync(TimeSpan.FromSeconds(1)); } catch { }
+        }
     }
 
     private static async Task<string> RawHttpAsync(string host, int port, string request)

@@ -67,18 +67,43 @@ public static class PromptClassifier
                 "系统提示", "system prompt", "智能体", "记忆库", "memory"
             }),
 
+        BuildRules(PromptCategories.DesignCategory,
+            strong: new[]
+            {
+                "美化设计", "界面美化", "界面设计", "ui美化", "ui设计", "网页美化", "网页设计",
+                "wpf界面", "wpf 界面", "桌面界面", "客户端界面", "小程序界面", "视觉设计",
+                "交互设计", "视觉规范", "视觉dna", "视觉宪法", "design tokens", "design token",
+                "设计系统", "design system", "oklch", "反ai模板", "廉价ai模板", "模板味",
+                "卡片汤", "no card soup", "anti-slop", "无痛整容", "存量翻新", "impeccable",
+                "视觉红队", "视觉走查", "ui走查", "微交互", "弹簧动效", "liquid glass",
+                "material 3", "bento", "瑞士网格", "暖纸报刊", "新粗野", "neo-brutalism",
+                "brutalism", "broadsheet", "海报设计", "海报排版", "封面设计", "封面排版",
+                "封面图设计", "封面图美化", "高点击封面", "信息图", "网格留白", "截图美化", "截图精修", "精修截图",
+                "图片精修", "图片美化", "多图统一", "数据可视化", "图表美化", "echarts",
+                "mermaid", "mermaid美化", "mermaid图", "架构图美化", "流程图美化", "svg图标", "svg架构图",
+                "数据墨水比", "视频包装", "remotion", "manim", "调色参数", "调色规范",
+                "字幕排版", "字幕美学", "ppt美化", "slidev", "marp", "文档排版", "版式设计",
+                "shader", "webgl", "three.js", "品牌vi", "空间视觉", "触控安全区", "高dpi"
+            },
+            medium: new[]
+            {
+                "美化", "界面", "配色方案", "配色", "色板", "字阶", "留白", "排版", "版式",
+                "视觉层级", "对比度", "wcag", "动效", "圆角", "流派", "审美", "去土味",
+                "影调", "调色", "质感", "前端设计", "界面翻新", "图标集", "精修", "海报", "架构图", "流程图"
+            }),
+
         BuildRules("💻 编程与审查",
             strong: new[]
             {
                 "代码审查", "code review", "pr审查", "pull request", "git diff", "git 历史", "git历史",
                 "重构", "debug", "调试", "报错", "堆栈", "stack trace", "单元测试", "回归测试",
                 "sql", "数据库", "架构设计", "接口设计", "api设计", "算法", "前端", "后端",
-                "typescript", "python", "c#", "wpf", "react", "docker", "性能优化", "内存泄漏",
+                "typescript", "python", "c#", "react", "docker", "性能优化", "内存泄漏",
                 "竞态", "四段契约", "out of scope", "done-when"
             },
             medium: new[]
             {
-                "代码", "bug", "pr", "git", "函数", "模块", "编译", "脚本", "软件", "开发",
+                "代码", "bug", "pr", "git", "wpf", "函数", "模块", "编译", "脚本", "软件", "开发",
                 "工程", "编程", "技术栈", "验收标准", "测试用例", "api"
             }),
 
@@ -88,7 +113,7 @@ public static class PromptClassifier
                 "生图", "文生图", "图生图", "midjourney", "stable diffusion", "flux",
                 "nano banana", "seedream", "可灵", "kling", "veo", "sora", "runway",
                 "分镜", "运镜", "景别", "打光", "构图", "摄影棚", "角色一致性",
-                "语音旁白", "配乐", "tts", "lyria", "海报设计", "封面图", "插画"
+                "语音旁白", "配乐", "tts", "lyria", "封面图", "插画"
             },
             medium: new[]
             {

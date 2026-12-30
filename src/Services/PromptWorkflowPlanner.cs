@@ -24,6 +24,7 @@ public static class PromptWorkflowPlanner
         ["rp-04"] = new(PromptStage.Calibration, PromptMode.Standard, "life-constraint", "0 约束校准"),
         ["rp-05"] = new(PromptStage.Calibration, PromptMode.Standard, "second-order", "0 后果推演"),
         ["rs-02"] = new(PromptStage.Calibration, PromptMode.Standard, "research-plan", "0 调研规划"),
+        ["ds-01"] = new(PromptStage.Calibration, PromptMode.Standard, "design-dna", "0 视觉定调"),
 
         // Stage 1: Contract & Architecture Scope
         ["dev-01"] = new(PromptStage.Contract, PromptMode.Standard, "dev-contract", "1 契约规划"),
@@ -35,7 +36,16 @@ public static class PromptWorkflowPlanner
 
         // Stage 2: Execution / Generation / Cleanup / Modifiers
         ["dev-02"] = new(PromptStage.Execute, PromptMode.Standard, "debug", "2 工程排错"),
-        ["dev-04"] = new(PromptStage.Execute, PromptMode.Standard, "frontend-ui", "2 前端设计"),
+        ["dev-04"] = new(PromptStage.Execute, PromptMode.Standard, "frontend-ui", "2 网页高定"),
+        ["ds-02"] = new(PromptStage.Execute, PromptMode.Standard, "app-ui", "2 客户端UI"),
+        ["ds-03"] = new(PromptStage.Execute, PromptMode.Standard, "ui-motion", "2 微交互动效"),
+        ["ds-04"] = new(PromptStage.Execute, PromptMode.Standard, "ui-redesign", "2 存量整容"),
+        ["ds-05"] = new(PromptStage.Execute, PromptMode.Standard, "poster-layout", "2 海报信息图"),
+        ["ds-06"] = new(PromptStage.Execute, PromptMode.Standard, "image-retouch", "2 图片精修"),
+        ["ds-07"] = new(PromptStage.Execute, PromptMode.Standard, "data-viz", "2 图表SVG"),
+        ["ds-08"] = new(PromptStage.Execute, PromptMode.Standard, "video-packaging", "2 视频包装"),
+        ["ds-09"] = new(PromptStage.Execute, PromptMode.Standard, "deck-doc-layout", "2 PPT排版"),
+        ["ds-10"] = new(PromptStage.Execute, PromptMode.Standard, "3d-brand-vi", "2 3D与VI"),
         ["rt-04"] = new(PromptStage.Execute, PromptMode.Standard, "explain-ladder", "2 精讲解构"),
         ["rt-06"] = new(PromptStage.Critique, PromptMode.MultiTurnGate, "active-recall", "3 考官反演"),
         ["wr-01"] = new(PromptStage.Execute, PromptMode.PureModifier, "de-ai", "2 去AI味修饰",
@@ -76,6 +86,7 @@ public static class PromptWorkflowPlanner
         ["rt-05"] = new(PromptStage.Critique, PromptMode.AdversarialReview, "council", "3 多模型会审"),
         ["dev-03"] = new(PromptStage.Critique, PromptMode.AdversarialReview, "code-review", "3 Diff审查"),
         ["rs-03"] = new(PromptStage.Critique, PromptMode.AdversarialReview, "fact-check", "3 多源核验"),
+        ["ds-11"] = new(PromptStage.Critique, PromptMode.AdversarialReview, "visual-qa", "3 视觉红队"),
 
         // Stage 4: Post-Mortem & Compounding (only AFTER execution produces real artifacts/bugs)
         ["rp-01"] = new(PromptStage.PostMortem, PromptMode.PostMortem, "postmortem", "4 事后验尸"),
@@ -165,11 +176,17 @@ public static class PromptWorkflowPlanner
         if (ContainsAny(combined, "每次只提 1 个", "每次只问", "多轮苏格拉底", "一次只攻", "主动回忆考官", "先问我", "等我回答后"))
             return new(PromptStage.Critique, PromptMode.MultiTurnGate, "socratic", "3 多轮追问");
 
+        if (ContainsAny(combined, "视觉红队", "视觉走查", "ui走查", "界面验收", "视觉评审"))
+            return new(PromptStage.Critique, PromptMode.AdversarialReview, "visual-qa", "3 视觉红队");
+
         if (ContainsAny(combined, "红队", "压力测试", "敌意审稿", "挑刺", "最强反对", "代码审查", "code review", "diff 审查", "交叉比对", "圆桌会审"))
             return new(PromptStage.Critique, PromptMode.AdversarialReview, "redteam", "3 独立审查");
 
         if (ContainsAny(combined, "json schema", "严格 json", "只输出 json", "仅输出 json", "tool 契约"))
             return new(PromptStage.Contract, PromptMode.StrictFormat, "json-schema", "1 严格格式");
+
+        if (ContainsAny(combined, "视觉dna", "视觉宪法", "design tokens", "设计系统宪法", "流派速选"))
+            return new(PromptStage.Calibration, PromptMode.Standard, "design-dna", "0 视觉定调");
 
         if (ContainsAny(combined, "前沿校准", "技术选型", "开源方案", "自造轮子", "现实约束", "先问底牌", "二阶", "三阶"))
             return new(PromptStage.Calibration, PromptMode.Standard, "tech-calibration", "0 选型校准");
@@ -208,17 +225,24 @@ public static class PromptWorkflowPlanner
             .ToList();
 
         // 1. Detect causal order inversion (cart before horse)
+        // Within Stage 0, tech-calibration (rp-08) precedes design-dna (ds-01) because platform/stack constrains visual tokens
+        static int StageSubPriority(PromptWorkflowProfile p) => p.Stage == PromptStage.Calibration
+            ? (p.Axis == "tech-calibration" ? 0 : p.Axis == "design-dna" ? 2 : 1)
+            : (p.Mode == PromptMode.StrictFormat ? 1 : p.Mode == PromptMode.PureModifier ? 2 : 0);
+
         var sorted = profiled
             .OrderBy(x => (int)x.Profile.Stage)
-            .ThenBy(x => x.Profile.Mode == PromptMode.StrictFormat ? 1 : 0)
-            .ThenBy(x => x.Profile.Mode == PromptMode.PureModifier ? 2 : 0)
+            .ThenBy(x => StageSubPriority(x.Profile))
             .ThenBy(x => x.ClickIndex)
             .ToList();
 
         bool stageInverted = false;
         for (int i = 0; i < profiled.Count - 1; i++)
         {
-            if (profiled[i].Profile.Stage > profiled[i + 1].Profile.Stage)
+            if (profiled[i].Profile.Stage > profiled[i + 1].Profile.Stage ||
+                (profiled[i].Profile.Stage == PromptStage.Calibration &&
+                 profiled[i + 1].Profile.Stage == PromptStage.Calibration &&
+                 StageSubPriority(profiled[i].Profile) > StageSubPriority(profiled[i + 1].Profile)))
             {
                 stageInverted = true;
                 break;
@@ -282,6 +306,19 @@ public static class PromptWorkflowPlanner
                 "交互范式冲突（一次性全面清单 vs 每次只攻 1 题）",
                 $"《{ShortTitle(adversarialCards[0].Item)}》要求一次输出完整清单，而《{ShortTitle(multiTurnCards[0].Item)}》明确禁止一次性甩出清单、要求单点多轮追问。",
                 "二者互斥，已拆为独立步骤，建议择一使用或先清单后对练。"));
+        }
+
+        // Tension: 0->1 UI creation (dev-04 / ds-02) vs 1->10 painless facelift minimal diff (ds-04)
+        var greenfieldUi = sorted.Where(x => x.Profile.Axis is "frontend-ui" or "app-ui").ToList();
+        var redesignUi = sorted.Where(x => x.Profile.Axis == "ui-redesign").ToList();
+        if (greenfieldUi.Count > 0 && redesignUi.Count > 0)
+        {
+            result.Risks.Add(new ComposeRiskNotice(
+                RiskSeverity.Warning,
+                "DESIGN_NEW_VS_REDESIGN",
+                "新建重写与存量微创翻新冲突（已自动拆轮）",
+                $"《{ShortTitle(greenfieldUi[0].Item)}》面向从零生成完整界面代码，而《{ShortTitle(redesignUi[0].Item)}》要求死守旧业务逻辑只输出最小 Diff；同轮硬拼会产生指令打架。",
+                "已拆分为独立步骤；如果是改旧界面建议只留存量整容卡 + 视觉红队。"));
         }
 
         // Tension: Caveman concise vs 4-stage deep explanation
@@ -511,26 +548,32 @@ public static class PromptWorkflowPlanner
     {
         var first = step1[0];
 
-        // Never fuse across media/non-media modality boundary
-        if ((first.Profile.Mode == PromptMode.MediaGen) != (candidate.Profile.Mode == PromptMode.MediaGen))
+        // Check modality, turn-taking, and axis constraints against ALL members already in step1 (not just first)
+        bool step1HasMedia = step1.Any(x => x.Profile.Mode == PromptMode.MediaGen);
+        if (step1HasMedia != (candidate.Profile.Mode == PromptMode.MediaGen))
             return false;
 
-        // Never fuse MultiTurnGate with anything else (avoid tearing turn-taking contract)
-        if (first.Profile.Mode == PromptMode.MultiTurnGate || candidate.Profile.Mode == PromptMode.MultiTurnGate)
+        if (step1.Any(x => x.Profile.Mode == PromptMode.MultiTurnGate) || candidate.Profile.Mode == PromptMode.MultiTurnGate)
             return false;
 
-        // Never fuse duplicate same-axis non-media cards (avoid bloat & conflicting rules)
         if (candidate.Profile.Axis != "general" &&
             step1.Any(x => x.Profile.Axis == candidate.Profile.Axis && x.Profile.Mode != PromptMode.MediaGen))
             return false;
 
+        // Never fuse 0->1 UI creation (frontend-ui/app-ui) or motion with 1->10 minimal-diff facelift (ui-redesign)
+        bool step1HasGreenfieldOrMotion = step1.Any(x => x.Profile.Axis is "frontend-ui" or "app-ui" or "ui-motion");
+        bool step1HasRedesign = step1.Any(x => x.Profile.Axis == "ui-redesign");
+        if ((step1HasGreenfieldOrMotion && candidate.Profile.Axis == "ui-redesign") ||
+            (step1HasRedesign && candidate.Profile.Axis is "frontend-ui" or "app-ui" or "ui-motion"))
+            return false;
+
         // Golden fusion 1: Calibration (Stage 0) + Contract (Stage 1) -> single anti-rework planning pass!
-        if (first.Profile.Stage == PromptStage.Calibration && candidate.Profile.Stage == PromptStage.Contract)
+        if (step1.All(x => x.Profile.Stage == PromptStage.Calibration) && candidate.Profile.Stage == PromptStage.Contract)
             return true;
 
         // Golden fusion 2: Contract (dev-01) + StrictFormat (dev-06) -> order-invariant contract + strict schema
-        if ((first.Profile.Stage == PromptStage.Contract && candidate.Profile.Mode == PromptMode.StrictFormat) ||
-            (first.Profile.Mode == PromptMode.StrictFormat && candidate.Profile.Stage == PromptStage.Contract))
+        if ((step1.Any(x => x.Profile.Stage == PromptStage.Contract) && candidate.Profile.Mode == PromptMode.StrictFormat) ||
+            (step1.All(x => x.Profile.Mode == PromptMode.StrictFormat) && candidate.Profile.Stage == PromptStage.Contract))
             return true;
 
         // Golden fusion 3: Safe PureModifier attached to non-strict / non-media card (except mp-03 + rt-04 tension)
@@ -544,16 +587,26 @@ public static class PromptWorkflowPlanner
         }
 
         // Golden fusion 4: MediaGen image formula + role/character consistency lock (av-01 + av-05)
-        if (first.Profile.Mode == PromptMode.MediaGen && candidate.Profile.Mode == PromptMode.MediaGen &&
-            first.Profile.Axis != candidate.Profile.Axis)
+        if (step1.All(x => x.Profile.Mode == PromptMode.MediaGen) && candidate.Profile.Mode == PromptMode.MediaGen &&
+            step1.All(x => x.Profile.Axis != candidate.Profile.Axis))
             return true;
 
-        // Golden fusion 5: Long-context anchor (rs-01) + data audit (rs-04)
-        if (first.Profile.Stage == PromptStage.Execute && candidate.Profile.Stage == PromptStage.Execute &&
-            first.Item.Category == candidate.Item.Category &&
-            first.Profile.Axis != candidate.Profile.Axis &&
+        // Golden fusion 5: Safe orthogonal Execute pairs within same category (strict allowlist for DesignCategory)
+        if (step1.All(x => x.Profile.Stage == PromptStage.Execute) && candidate.Profile.Stage == PromptStage.Execute &&
+            step1.All(x => x.Item.Category == candidate.Item.Category && x.Profile.Axis != candidate.Profile.Axis) &&
             step1.Count < 2)
+        {
+            if (first.Item.Category == PromptCategories.DesignCategory)
+            {
+                // Only greenfield UI (frontend-ui / app-ui) + micro-interaction motion (ui-motion) fuse cleanly;
+                // ui-redesign (minimal-diff) stays isolated from ui-motion to prevent scope conflict.
+                bool isUiPlusMotion =
+                    (first.Profile.Axis is "frontend-ui" or "app-ui" && candidate.Profile.Axis == "ui-motion") ||
+                    (candidate.Profile.Axis is "frontend-ui" or "app-ui" && first.Profile.Axis == "ui-motion");
+                return isUiPlusMotion;
+            }
             return true;
+        }
 
         return false;
     }
@@ -577,8 +630,14 @@ public static class PromptWorkflowPlanner
     {
         bool hasCalAndCon = step1.Any(x => x.Profile.Stage == PromptStage.Calibration) &&
                             step1.Any(x => x.Profile.Stage == PromptStage.Contract);
-        if (hasCalAndCon)
+        bool hasDesignCal = step1.Any(x => x.Profile.Axis == "design-dna");
+        bool hasTechCal = step1.Any(x => x.Profile.Axis == "tech-calibration");
+        if (hasCalAndCon && hasDesignCal && !hasTechCal)
+            return "视觉与契约顺接融合：先锁 8 大流派与 Design Tokens，再落成四段开发契约与视觉验收标准";
+        if (hasCalAndCon && hasTechCal)
             return "顺接融合：先锁前沿选型底牌，再直接落成最小四段契约与验收，免除先画图再推翻的双倍 Token 返工";
+        if (hasCalAndCon)
+            return "前置校准 + 契约融合：先对齐约束底牌，再落盘清晰边界与验收标准";
         if (usedPatch)
             return "主卡 + 轻量 1 句补丁：保留主卡完整骨架，副卡压缩为末尾正向约束，防提示词臃肿";
         return "正交互补融合：目标一致、无协议冲突，合体 1 次复制更省事";
@@ -600,6 +659,8 @@ public static class PromptWorkflowPlanner
         var sb = new StringBuilder();
         bool hasCalAndCon = step1.Any(x => x.Profile.Stage == PromptStage.Calibration) &&
                             step1.Any(x => x.Profile.Stage == PromptStage.Contract);
+        bool hasDesignCal = step1.Any(x => x.Profile.Axis == "design-dna");
+        bool hasTechCal = step1.Any(x => x.Profile.Axis == "tech-calibration");
 
         if (!string.IsNullOrWhiteSpace(cleanGoal))
         {
@@ -608,12 +669,26 @@ public static class PromptWorkflowPlanner
             sb.AppendLine();
         }
 
-        if (hasCalAndCon)
+        if (hasCalAndCon && hasDesignCal && !hasTechCal)
+        {
+            sb.AppendLine("## 融合执行协议（先定视觉再落契约）");
+            sb.AppendLine("请严格按以下顺序在同一轮一次性完成，**不要先凭感觉堆砌组件再返工改视觉**：");
+            sb.AppendLine("1. 先执行「模块一：跨媒介视觉 DNA 与 Design Tokens 宪法」，锁定流派、色板、字阶与中文/高 DPI 护栏。");
+            sb.AppendLine("2. 直接承接该视觉规范输出「模块二：落盘契约与验收标准」，输出完停下等我拍板，勿直接写大段代码。");
+            sb.AppendLine();
+        }
+        else if (hasCalAndCon && hasTechCal)
         {
             sb.AppendLine("## 融合执行协议（防返工省 Token）");
             sb.AppendLine("请严格按以下顺序在同一轮一次性完成，**不要先按旧架构画一遍再推翻重画**：");
             sb.AppendLine("1. 先执行「模块一：前沿选型与约束校准」，敲定最优开源/底层技术方案；若缺少关键硬约束先停下只问 1–2 个问题。");
             sb.AppendLine("2. 直接基于已校准的选型结果，输出「模块二：最小四段契约（文件拓扑与验收标准）」，输出完停下等我拍板，勿直接写大段代码。");
+            sb.AppendLine();
+        }
+        else if (hasCalAndCon)
+        {
+            sb.AppendLine("## 融合执行协议（前置校准 → 契约边界）");
+            sb.AppendLine("请严格按顺序先完成模块一的前置约束校准，再基于校准结论落盘模块二的执行契约与验收标准。");
             sb.AppendLine();
         }
         else
@@ -658,7 +733,9 @@ public static class PromptWorkflowPlanner
 
             string roleHeading = partIdx switch
             {
-                1 => hasCalAndCon ? $"### 模块一（前置选型）：{entry.Item.Title}" : $"### 主任务指令：{entry.Item.Title}",
+                1 => hasCalAndCon
+                    ? (hasDesignCal && !hasTechCal ? $"### 模块一（视觉定调）：{entry.Item.Title}" : $"### 模块一（前置校准）：{entry.Item.Title}")
+                    : $"### 主任务指令：{entry.Item.Title}",
                 2 => hasCalAndCon ? $"### 模块二（落盘契约）：{entry.Item.Title}" : $"### 互补模块 2：{entry.Item.Title}",
                 _ => $"### 互补模块 {partIdx}：{entry.Item.Title}"
             };
@@ -709,6 +786,7 @@ public static class PromptWorkflowPlanner
         }
 
         bool isMediaOnly = sorted.All(x => x.Profile.Mode == PromptMode.MediaGen);
+        bool hasDesign = sorted.Any(x => x.Item.Category.Contains("美化设计", StringComparison.Ordinal) || x.Profile.Axis is "design-dna" or "frontend-ui" or "app-ui" or "ui-motion" or "ui-redesign" or "visual-qa");
         bool hasDev = sorted.Any(x => x.Item.Category.Contains("编程", StringComparison.Ordinal) || x.Profile.Axis is "dev-contract" or "tech-calibration" or "code-review" or "subtract");
         bool hasWriting = sorted.Any(x => x.Item.Category.Contains("写作", StringComparison.Ordinal));
         bool hasStudy = sorted.Any(x => x.Item.Id is "rt-04" or "rt-06");
@@ -716,8 +794,13 @@ public static class PromptWorkflowPlanner
 
         bool hasStage0 = sorted.Any(x => x.Profile.Stage == PromptStage.Calibration);
         bool hasStage1 = sorted.Any(x => x.Profile.Stage == PromptStage.Contract);
+        bool hasStage2 = sorted.Any(x => x.Profile.Stage == PromptStage.Execute);
         bool hasStage3 = sorted.Any(x => x.Profile.Stage == PromptStage.Critique);
         bool hasStage4 = sorted.Any(x => x.Profile.Stage == PromptStage.PostMortem);
+        bool hasDesignCal = sorted.Any(x => x.Profile.Axis == "design-dna");
+        bool hasVisualQa = sorted.Any(x => x.Profile.Axis == "visual-qa");
+        bool hasTechCal = sorted.Any(x => x.Profile.Axis == "tech-calibration");
+        bool hasEngCritique = sorted.Any(x => x.Profile.Stage == PromptStage.Critique && x.Profile.Axis != "visual-qa");
 
         if (isMediaOnly)
         {
@@ -726,7 +809,24 @@ public static class PromptWorkflowPlanner
             return suggestions;
         }
 
-        if (hasDev)
+        if (hasDesign && hasDev)
+        {
+            if (!hasDesignCal) TryAdd("ds-01", "缺视觉 DNA 定调：先锁定 8 大流派与 OKLCH Design Tokens", PromptStage.Calibration);
+            if (!hasVisualQa) TryAdd("ds-11", "缺视觉验收：隔轮用多模态视觉红队走查对比度、高 DPI 与 AI 模板味", PromptStage.Critique);
+            if (!hasStage1) TryAdd("dev-01", "缺工程契约：收敛文件拓扑与可验证验收标准", PromptStage.Contract);
+            if (!hasTechCal) TryAdd("rp-08", "缺技术选型校准：先确定栈与开源基线再定界面 Token", PromptStage.Calibration);
+            if (!hasEngCritique) TryAdd("rt-01", "缺工程红队：隔轮压测逻辑与承重假设漏洞", PromptStage.Critique);
+        }
+        else if (hasDesign)
+        {
+            bool hasWebExec = sorted.Any(x => x.Profile.Axis == "frontend-ui");
+            bool hasClientExec = sorted.Any(x => x.Profile.Axis == "app-ui");
+            if (!hasDesignCal) TryAdd("ds-01", "缺前置视觉定调：先用 8 大流派与 OKLCH Design Tokens 锁死统一审美", PromptStage.Calibration);
+            if (!hasStage2 && !hasWebExec) TryAdd("dev-04", "补网页前端高定落地规范（延迟写代码 + 四维评审）", PromptStage.Execute);
+            if (!hasStage2 && !hasClientExec) TryAdd("ds-02", "补桌面/小程序端 UI 专修（高 DPI 与触控安全区护栏）", PromptStage.Execute);
+            if (!hasVisualQa) TryAdd("ds-11", "缺独立视觉验收：隔轮用视觉红队走查对比度、高 DPI 与反 AI 模板味", PromptStage.Critique);
+        }
+        else if (hasDev)
         {
             if (!hasStage0) TryAdd("rp-08", "缺前置选型：先校准开源/底层方案防自造轮子", PromptStage.Calibration);
             if (!hasStage1) TryAdd("dev-01", "缺契约落盘：把思路收敛为四段契约与验收命令", PromptStage.Contract);
@@ -791,6 +891,22 @@ public static class PromptWorkflowPlanner
             Name = "硬核概念吃透 + 抽考",
             Description = "Step 1 极简直白 4 阶精讲 → Step 2 主动回忆考官抽考反演",
             PromptIds = new List<string> { "rt-04", "rt-06" },
+            IsBuiltIn = true
+        },
+        new PlaybookPreset
+        {
+            Id = "preset-ui-design-full",
+            Name = "界面高定全闭环（定调→实现→红队）",
+            Description = "Step 1 视觉 DNA 与 8 大流派定调 → Step 2 四维反AI味前端实现 → Step 3 隔轮视觉红队走查验收",
+            PromptIds = new List<string> { "ds-01", "dev-04", "ds-11" },
+            IsBuiltIn = true
+        },
+        new PlaybookPreset
+        {
+            Id = "preset-ui-facelift",
+            Name = "旧界面无痛整容 + 视觉验收",
+            Description = "Step 1 不动业务逻辑的存量丑界面减法翻新 → Step 2 隔轮多模态视觉红队走查",
+            PromptIds = new List<string> { "ds-04", "ds-11" },
             IsBuiltIn = true
         }
     };

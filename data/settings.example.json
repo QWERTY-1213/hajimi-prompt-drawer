@@ -9,5 +9,11 @@
   "pillTopRatio": 0.34,
   "lanPort": 18765,
   "feishuInboxPath": "",
-  "nodeExePath": "node"
+  "nodeExePath": "node",
+  "aiSearchProvider": "auto",
+  "aiSearchModel": "",
+  "aiSearchEndpoint": "",
+  "aiSearchApiKeyEnvVar": "",
+  "aiSearchTimeoutSeconds": 15,
+  "aiSearchConsentedEndpoints": []
 }
