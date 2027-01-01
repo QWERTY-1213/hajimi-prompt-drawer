@@ -278,7 +278,7 @@ await test("4. extract-social 真实联网抓取 B站公开视频（BV1GJ411x7h7
   assert.ok(Array.isArray(res.candidates) && res.candidates.length >= 1, "Should have >=1 candidate");
 });
 
-await test("5. bin/PromptDrawer.exe 新鲜度校验 + --self-test 全 8 项 C# 自检", () => {
+await test("5. bin/PromptDrawer.exe 新鲜度校验 + --self-test 全 9 项 C# 自检", () => {
   const exe = resolve(root, "bin", "PromptDrawer.exe");
   const dll = resolve(root, "bin", "PromptDrawer.dll");
   assert.ok(existsSync(exe) && existsSync(dll), "bin/PromptDrawer.exe or .dll missing");
@@ -287,7 +287,7 @@ await test("5. bin/PromptDrawer.exe 新鲜度校验 + --self-test 全 8 项 C# �
   assert.ok(dllMtime >= latestSrc - 2000, `bin/PromptDrawer.dll is stale relative to src/ (${dllMtime} < ${latestSrc})`);
 
   const out = execFileSync(exe, ["--self-test"], { encoding: "utf8", timeout: 25000 });
-  assert.ok(out.includes("ALL 8 C# SELF-TESTS PASSED"), `Unexpected self-test output:\n${out}`);
+  assert.ok(out.includes("ALL 9 C# SELF-TESTS PASSED"), `Unexpected self-test output:\n${out}`);
 });
 
 await test("6. 开源发布合规与脱敏红线扫描（MIT LICENSE / 零本机硬编码路径 / 零隐私残留）", () => {

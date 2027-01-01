@@ -52,6 +52,7 @@ public partial class MainWindow : Window
     private Forms.NotifyIcon? _trayIcon;
     private Icon? _trayIconObj;
     private Forms.ContextMenuStrip? _trayMenu;
+    private StyleGalleryWindow? _styleGalleryWindow;
     private HwndSource? _hwndSource;
     private IntPtr _lastExternalHwnd = IntPtr.Zero;
     private bool _isExpanded;
@@ -638,6 +639,9 @@ public partial class MainWindow : Window
         HeaderCountText.Text = $"{result.Count} / {_allPrompts.Count}";
         PillCountText.Text = _allPrompts.Count.ToString();
         EmptyStateText.Visibility = result.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        DesignGalleryBanner.Visibility = string.Equals(_activeCategory, PromptCategories.DesignCategory, StringComparison.Ordinal)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     }
 
     private List<PromptItem> ApplySortOrder(IEnumerable<PromptItem> list)
@@ -1118,10 +1122,46 @@ public partial class MainWindow : Window
     {
         if (sender is Button b && b.Tag is PromptItem item)
         {
-            var win = new VariableFillWindow(item) { Owner = this };
+            var win = new VariableFillWindow(item, _store.BaseDir) { Owner = this };
             if (win.ShowDialog() == true && !string.IsNullOrWhiteSpace(win.RenderedText))
                 await CopyTextWithFeedbackAsync(item, win.RenderedText, autoPaste: win.ShouldAutoPaste);
         }
+    }
+
+    private void OpenStyleGalleryBtn_Click(object sender, RoutedEventArgs e)
+        => OpenStyleGallery(initialGroup: 1);
+
+    private void OpenCardStyleGallery_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button b && b.Tag is PromptItem item)
+            OpenStyleGallery(StyleGalleryCatalog.RecommendInitialGroup(item));
+        else
+            OpenStyleGallery(initialGroup: 1);
+    }
+
+    public void OpenStyleGalleryFromCli(int initialGroup = 1)
+        => OpenStyleGallery(initialGroup);
+
+    private void OpenStyleGallery(int initialGroup = 1)
+    {
+        if (_styleGalleryWindow is not null && _styleGalleryWindow.IsLoaded)
+        {
+            _styleGalleryWindow.FocusGroup(initialGroup);
+            return;
+        }
+
+        var win = new StyleGalleryWindow(_store.BaseDir, pickMode: false, initialGroup: initialGroup)
+        {
+            Owner = this
+        };
+        win.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_styleGalleryWindow, win))
+                _styleGalleryWindow = null;
+        };
+        _styleGalleryWindow = win;
+        win.Show();
+        win.Activate();
     }
 
     private async Task CopyTextWithFeedbackAsync(PromptItem item, string textToCopy, bool autoPaste)
@@ -1349,7 +1389,7 @@ public partial class MainWindow : Window
         if (win.NeedsVariableFill)
         {
             var tempCard = new PromptItem { Title = $"{win.ResultRun.Name} · Step 1", Content = textToSend };
-            var vWin = new VariableFillWindow(tempCard) { Owner = this };
+            var vWin = new VariableFillWindow(tempCard, _store.BaseDir) { Owner = this };
             if (vWin.ShowDialog() != true || string.IsNullOrWhiteSpace(vWin.RenderedText))
                 return;
             textToSend = vWin.RenderedText;
@@ -1475,7 +1515,7 @@ public partial class MainWindow : Window
         if (fillVars)
         {
             var tempCard = new PromptItem { Title = $"{run.Name} · Step {idx + 1}", Content = text };
-            var vWin = new VariableFillWindow(tempCard) { Owner = this };
+            var vWin = new VariableFillWindow(tempCard, _store.BaseDir) { Owner = this };
             if (vWin.ShowDialog() != true || string.IsNullOrWhiteSpace(vWin.RenderedText))
                 return;
             text = vWin.RenderedText;
@@ -1810,6 +1850,13 @@ public partial class MainWindow : Window
         _feishuWatcher.Dispose();
         _queueStore.Dispose();
         _store.Dispose();
+
+        try
+        {
+            _styleGalleryWindow?.Close();
+            _styleGalleryWindow = null;
+        }
+        catch { /* ignore */ }
 
         if (_trayIcon is not null)
         {

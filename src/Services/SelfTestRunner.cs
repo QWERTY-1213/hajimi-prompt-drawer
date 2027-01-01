@@ -25,6 +25,7 @@ public static class SelfTestRunner
             TestPromptClassifierAndMultiSplit(results);
             TestWorkflowPlannerAndPlaybookQueue(results);
             Task.Run(() => TestSmartSearchEngineAndAiContractAsync(results)).GetAwaiter().GetResult();
+            TestStyleGalleryCatalogAndAssets(results);
 
             foreach (var r in results) Console.WriteLine(r);
             Console.WriteLine($"ALL {results.Count} C# SELF-TESTS PASSED.");
@@ -1041,6 +1042,158 @@ public static class SelfTestRunner
             listener.Stop();
             try { await serverTask.WaitAsync(TimeSpan.FromSeconds(1)); } catch { }
         }
+    }
+
+    private static void TestStyleGalleryCatalogAndAssets(List<string> results)
+    {
+        if (StyleGalleryCatalog.Entries.Count != 8)
+            throw new InvalidOperationException($"Expected 8 design styles, got {StyleGalleryCatalog.Entries.Count}");
+        if (StyleGalleryCatalog.GetEntriesForGroup(1).Count != 4 || StyleGalleryCatalog.GetEntriesForGroup(2).Count != 4)
+            throw new InvalidOperationException("Expected 4 styles in group 1 and 4 styles in group 2");
+
+        var singleFmt = StyleGalleryCatalog.FormatSelectionValue(new[] { 2 });
+        if (!singleFmt.StartsWith("2（极简工业暗色风", StringComparison.Ordinal))
+            throw new InvalidOperationException($"Unexpected single style format: {singleFmt}");
+
+        // Canonical ascending order regardless of click sequence (3 then 2 -> 2+3)
+        var comboFmt = StyleGalleryCatalog.FormatSelectionValue(new[] { 0, 3, 2, 2, 9 });
+        if (!comboFmt.StartsWith("2+3（", StringComparison.Ordinal))
+            throw new InvalidOperationException($"Expected canonical ascending 2+3, got: {comboFmt}");
+        if (StyleGalleryCatalog.FormatNumbersOnly(new[] { 5, 2, 5, 99 }) != "2+5")
+            throw new InvalidOperationException("FormatNumbersOnly failed canonical sort/dedupe/range guard");
+
+        // Strict deterministic parsing: round-trips canonical formats AND rejects free-text numbers
+        var parsedCombo = StyleGalleryCatalog.ParseSelectedNumbers(comboFmt);
+        if (parsedCombo.Count != 2 || parsedCombo[0] != 2 || parsedCombo[1] != 3)
+            throw new InvalidOperationException($"ParseSelectedNumbers round-trip failed: {string.Join(",", parsedCombo)}");
+        var parsedRaw = StyleGalleryCatalog.ParseSelectedNumbers("流派 5+1");
+        if (parsedRaw.Count != 2 || parsedRaw[0] != 1 || parsedRaw[1] != 5)
+            throw new InvalidOperationException($"ParseSelectedNumbers failed canonical parse on '流派 5+1': {string.Join(",", parsedRaw)}");
+
+        foreach (var freeText in new[] { "3D 风格", "1px 细线", "使用第3步", "版本1.5", "2026 Windows 125% DPI 自由描述", "2（高对比、不要蓝色）", "2（高对比；不要蓝色）" })
+        {
+            var fp = StyleGalleryCatalog.ParseSelectedNumbers(freeText);
+            if (fp.Count != 0)
+                throw new InvalidOperationException($"ParseSelectedNumbers falsely matched free text '{freeText}': {string.Join(",", fp)}");
+        }
+
+        // Non-destructive ApplyPickedStyle: replaces exact catalog prefix cleanly, preserves custom parens & multiline notes
+        var replaced = StyleGalleryCatalog.ApplyPickedStyle("2（极简工业暗色风 Linear Dark Craft）", comboFmt);
+        if (replaced != comboFmt)
+            throw new InvalidOperationException($"Expected clean replacement of pure style spec, got: {replaced}");
+        var preservedNote = StyleGalleryCatalog.ApplyPickedStyle("暖米底大留白", singleFmt);
+        if (preservedNote != $"{singleFmt}；暖米底大留白")
+            throw new InvalidOperationException($"Free-text note was lost or malformed: {preservedNote}");
+        var preservedCustomParen = StyleGalleryCatalog.ApplyPickedStyle("2（高对比；不要蓝色）", comboFmt);
+        if (preservedCustomParen != $"{comboFmt}；2（高对比；不要蓝色）")
+            throw new InvalidOperationException($"Custom parenthesized note was lost or split: {preservedCustomParen}");
+        var multilineInitial = $"{singleFmt}；  第一行要求\n第二行补充  \n";
+        var multilineRepicked = StyleGalleryCatalog.ApplyPickedStyle(multilineInitial, comboFmt);
+        if (multilineRepicked != $"{comboFmt}；  第一行要求\n第二行补充  \n")
+            throw new InvalidOperationException($"Multiline/whitespace suffix was not losslessly preserved on re-pick: {multilineRepicked}");
+        var multilineRepickedTwice = StyleGalleryCatalog.ApplyPickedStyle(multilineRepicked, singleFmt);
+        if (multilineRepickedTwice != multilineInitial)
+            throw new InvalidOperationException($"Repeated multiline/whitespace re-pick drifted: {multilineRepickedTwice}");
+
+        // Tightened slot detection (matches all design slots + prefixed slots, rejects writing/code style slots)
+        foreach (var goodSlot in new[] { "流派编号或风格", "预期流派或审美标准", "精修模式与目标质感", "核心主题与材质调性", "视觉宪法定调·流派编号或风格" })
+        {
+            if (!StyleGalleryCatalog.IsStyleVariableName(goodSlot))
+                throw new InvalidOperationException($"Style slot not recognized: {goodSlot}");
+        }
+        foreach (var nonStyleSlot in new[] { "技术栈", "页面名称与核心用途", "项目路径或简介", "核心文案与主旨", "写作风格", "代码风格" })
+        {
+            if (StyleGalleryCatalog.IsStyleVariableName(nonStyleSlot))
+                throw new InvalidOperationException($"Non-style slot falsely matched: {nonStyleSlot}");
+        }
+
+        // Verify real gallery assets resolve, decode cleanly, reject corrupt/empty files, and hold zero OS file locks
+        var assets = StyleGalleryCatalog.ResolveAssets(PromptStore.ResolveProjectBaseDir());
+        if (!assets.MarkdownExists || !assets.Sheet1Exists || !assets.Sheet2Exists)
+            throw new InvalidOperationException($"Missing gallery assets under {assets.BaseDir}: md={assets.MarkdownExists}, s1={assets.Sheet1Exists}, s2={assets.Sheet2Exists}");
+
+        var tmpDir = Path.Combine(Path.GetTempPath(), "promptdrawer-gallery-test-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(tmpDir);
+        try
+        {
+            var tmpSheet1 = Path.Combine(tmpDir, "sheet1.png");
+            var tmpSheet2 = Path.Combine(tmpDir, "sheet2.jpg");
+            var tmpEmpty = Path.Combine(tmpDir, "empty.png");
+            var tmpCorrupt = Path.Combine(tmpDir, "corrupt.png");
+            File.Copy(assets.Sheet1Path, tmpSheet1);
+            File.Copy(assets.Sheet2Path, tmpSheet2);
+            File.WriteAllBytes(tmpEmpty, Array.Empty<byte>());
+            File.WriteAllBytes(tmpCorrupt, new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x00, 0xFF, 0x11, 0x22 });
+
+            if (!StyleGalleryCatalog.TryLoadBitmap(tmpSheet1, out var bmp1, out var err1) || bmp1 is null || bmp1.PixelWidth < 400 || bmp1.PixelHeight < 200)
+                throw new InvalidOperationException($"Sheet 1 decode failed: {err1}");
+            if (!StyleGalleryCatalog.TryLoadBitmap(tmpSheet2, out var bmp2, out var err2) || bmp2 is null || bmp2.PixelWidth < 400 || bmp2.PixelHeight < 200)
+                throw new InvalidOperationException($"Sheet 2 decode failed: {err2}");
+            if (StyleGalleryCatalog.TryLoadBitmap(tmpEmpty, out _, out var emptyErr) || string.IsNullOrWhiteSpace(emptyErr))
+                throw new InvalidOperationException("Empty image should fail cleanly with diagnostic");
+            if (StyleGalleryCatalog.TryLoadBitmap(tmpCorrupt, out _, out var corruptErr) || string.IsNullOrWhiteSpace(corruptErr))
+                throw new InvalidOperationException("Corrupt image should fail cleanly with diagnostic");
+
+            // Minimal valid-header PNG declaring 12000x12000 px (144 MP > 40 MP cap) must be rejected before full decode
+            var tmpBomb = Path.Combine(tmpDir, "bomb.png");
+            File.WriteAllBytes(tmpBomb, BuildTinyPngWithDimensions(12000, 12000));
+            if (StyleGalleryCatalog.TryLoadBitmap(tmpBomb, out _, out var bombErr) || !bombErr.Contains("超限", StringComparison.Ordinal))
+                throw new InvalidOperationException($"Oversized-dimension PNG must be rejected by pixel cap, got: {bombErr}");
+
+            // File size cap (>16 MiB) must be rejected before allocating buffer
+            var tmpHuge = Path.Combine(tmpDir, "huge.png");
+            using (var hfs = new FileStream(tmpHuge, FileMode.Create, FileAccess.Write, FileShare.None))
+                hfs.SetLength(StyleGalleryCatalog.MaxImageFileBytes + 1024);
+            if (StyleGalleryCatalog.TryLoadBitmap(tmpHuge, out _, out var hugeErr) || !hugeErr.Contains("体积超限", StringComparison.Ordinal))
+                throw new InvalidOperationException($"Oversized file must be rejected by byte cap, got: {hugeErr}");
+
+            // Immediate delete proves zero OS file handle lock after decoding
+            File.Delete(tmpSheet1);
+            File.Delete(tmpSheet2);
+
+            if (StyleGalleryCatalog.TryLoadBitmap(tmpSheet1, out _, out _))
+                throw new InvalidOperationException("Missing file should fail TryLoadBitmap cleanly");
+
+            results.Add($"PASS [StyleGallery]: 8 styles + canonical sort + strict parser/non-destructive merge + corrupt/empty guard + both sheets decoded ({bmp1.PixelWidth}x{bmp1.PixelHeight}, {bmp2.PixelWidth}x{bmp2.PixelHeight}) with zero file lock");
+        }
+        finally
+        {
+            try { Directory.Delete(tmpDir, recursive: true); } catch { }
+        }
+    }
+
+    private static byte[] BuildTinyPngWithDimensions(int width, int height)
+    {
+        // Standard PNG signature + valid IHDR chunk (CRC32 verified) + empty IDAT + IEND
+        using var ms = new MemoryStream();
+        ms.Write(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A });
+        var ihdr = new byte[13];
+        ihdr[0] = (byte)(width >> 24); ihdr[1] = (byte)(width >> 16); ihdr[2] = (byte)(width >> 8); ihdr[3] = (byte)width;
+        ihdr[4] = (byte)(height >> 24); ihdr[5] = (byte)(height >> 16); ihdr[6] = (byte)(height >> 8); ihdr[7] = (byte)height;
+        ihdr[8] = 8; // bit depth
+        ihdr[9] = 2; // RGB
+        WritePngChunk(ms, "IHDR", ihdr);
+        WritePngChunk(ms, "IDAT", new byte[] { 0x78, 0x9C, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01 });
+        WritePngChunk(ms, "IEND", Array.Empty<byte>());
+        return ms.ToArray();
+    }
+
+    private static void WritePngChunk(Stream s, string type, byte[] data)
+    {
+        int len = data.Length;
+        s.Write(new[] { (byte)(len >> 24), (byte)(len >> 16), (byte)(len >> 8), (byte)len });
+        var typeBytes = Encoding.ASCII.GetBytes(type);
+        s.Write(typeBytes);
+        s.Write(data);
+        uint crc = 0xFFFFFFFFu;
+        foreach (byte b in typeBytes.Concat(data))
+        {
+            crc ^= b;
+            for (int k = 0; k < 8; k++)
+                crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320u : crc >> 1;
+        }
+        crc ^= 0xFFFFFFFFu;
+        s.Write(new[] { (byte)(crc >> 24), (byte)(crc >> 16), (byte)(crc >> 8), (byte)crc });
     }
 
     private static async Task<string> RawHttpAsync(string host, int port, string request)

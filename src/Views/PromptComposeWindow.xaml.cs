@@ -1411,6 +1411,19 @@ public partial class PromptComposeWindow : Window
     private void FillVarsStep1Btn_Click(object sender, RoutedEventArgs e) => LaunchPlaybook(autoPaste: false, fillVars: true);
     private void PasteStep1Btn_Click(object sender, RoutedEventArgs e) => LaunchPlaybook(autoPaste: true, fillVars: false);
 
+    private void OpenStyleGalleryBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var firstDesign = _selected.FirstOrDefault(StyleGalleryCatalog.IsDesignStylePrompt);
+        var win = new StyleGalleryWindow(
+            PromptStore.ResolveProjectBaseDir(),
+            pickMode: false,
+            initialGroup: StyleGalleryCatalog.RecommendInitialGroup(firstDesign))
+        {
+            Owner = this
+        };
+        win.ShowDialog();
+    }
+
     private static Color GetLayerAccentColor(ComposeLayerKey key) => key switch
     {
         ComposeLayerKey.Calibration => Color.FromRgb(138, 180, 248),    // 0 Google Blue (#8AB4F8)

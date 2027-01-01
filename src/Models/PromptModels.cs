@@ -36,7 +36,15 @@ public sealed class PromptItem : INotifyPropertyChanged
     public string Title { get => _title; set => SetField(ref _title, value); }
 
     [JsonPropertyName("category")]
-    public string Category { get => _category; set => SetField(ref _category, value); }
+    public string Category
+    {
+        get => _category;
+        set
+        {
+            if (SetField(ref _category, value))
+                OnPropertyChanged(nameof(HasStyleGallery));
+        }
+    }
 
     [JsonPropertyName("summary")]
     public string Summary { get => _summary; set => SetField(ref _summary, value); }
@@ -53,6 +61,7 @@ public sealed class PromptItem : INotifyPropertyChanged
                 OnPropertyChanged(nameof(VariablesSummary));
                 OnPropertyChanged(nameof(PreviewSnippet));
                 OnPropertyChanged(nameof(IsSocialLinkCard));
+                OnPropertyChanged(nameof(HasStyleGallery));
             }
         }
     }
@@ -199,6 +208,9 @@ public sealed class PromptItem : INotifyPropertyChanged
 
     [JsonIgnore]
     public bool IsSocialLinkCard => PromptDrawer.Services.PromptClassifier.IsBareSocialLink(Content);
+
+    [JsonIgnore]
+    public bool HasStyleGallery => PromptDrawer.Services.StyleGalleryCatalog.IsDesignStylePrompt(this);
 
     [JsonIgnore]
     public string VariablesSummary

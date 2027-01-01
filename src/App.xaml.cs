@@ -102,6 +102,14 @@ public partial class App : Application
         if (e.Args.Any(a => a.Equals("--open-compose", StringComparison.OrdinalIgnoreCase)))
             Dispatcher.BeginInvoke(() => _mainWindow.OpenComposeWorkbenchFromCli());
 
+        if (e.Args.Any(a => a.Equals("--open-gallery", StringComparison.OrdinalIgnoreCase)))
+        {
+            int group = 1;
+            if (e.Args.Any(a => a.Equals("--gallery-group-2", StringComparison.OrdinalIgnoreCase))) group = 2;
+            else if (e.Args.Any(a => a.Equals("--gallery-all", StringComparison.OrdinalIgnoreCase))) group = 0;
+            Dispatcher.BeginInvoke(() => _mainWindow.OpenStyleGalleryFromCli(group));
+        }
+
         _wakeEvent = new EventWaitHandle(false, EventResetMode.AutoReset, WakeEventName);
         _wakeCts = new CancellationTokenSource();
         var ct = _wakeCts.Token;

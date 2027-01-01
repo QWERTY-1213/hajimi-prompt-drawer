@@ -183,10 +183,10 @@ function Assert-ZipArchiveValid {
 
         $exePath = Join-Path $verifyDir "bin\PromptDrawer.exe"
         $smoke = Invoke-WinExeCapture -FilePath $exePath -ArgumentList @("--self-test") -WorkingDirectory $env:TEMP
-        if ($smoke.ExitCode -ne 0 -or $smoke.StdOut -notmatch "ALL 8 C# SELF-TESTS PASSED") {
+        if ($smoke.ExitCode -ne 0 -or $smoke.StdOut -notmatch "ALL 9 C# SELF-TESTS PASSED") {
             throw "Extracted binary end-to-end smoke test failed ($VariantName, exit=$($smoke.ExitCode)):`nSTDOUT:`n$($smoke.StdOut)`nSTDERR:`n$($smoke.StdErr)"
         }
-        Write-Host "    Archive verified end-to-end ($VariantName): $($entries.Count) entries, 55 prompts, 8/8 C# self-tests from external cwd." -ForegroundColor Green
+        Write-Host "    Archive verified end-to-end ($VariantName): $($entries.Count) entries, 55 prompts, 9/9 C# self-tests from external cwd." -ForegroundColor Green
     } finally {
         if (Test-Path -LiteralPath $verifyDir) {
             Remove-Item -LiteralPath $verifyDir -Recurse -Force -ErrorAction SilentlyContinue

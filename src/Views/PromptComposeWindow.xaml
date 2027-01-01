@@ -281,8 +281,11 @@
             <DockPanel LastChildFill="False">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
                     <Button x:Name="SavePresetBtn" Content="💾 存预设" Style="{StaticResource PillBtn}" Padding="10,7" FontSize="12" Margin="0,0,6,0" Click="OpenSavePresetBar_Click"/>
-                    <Button x:Name="SaveCardBtn" Content="📥 另存卡" Style="{StaticResource GhostIconBtn}" Padding="8,7" FontSize="11.5" Click="SaveStep1AsCard_Click"
+                    <Button x:Name="SaveCardBtn" Content="📥 另存卡" Style="{StaticResource GhostIconBtn}" Padding="8,7" FontSize="11.5" Margin="0,0,4,0" Click="SaveStep1AsCard_Click"
                             ToolTip="仅当你希望把当前 Step 1 合体正文永久存入 prompts.json 时才点击；默认启动连招不会污染词库"/>
+                    <Button x:Name="ComposeStyleGalleryBtn" Content="🎨 流派图鉴" Style="{StaticResource GhostIconBtn}" Padding="8,7" FontSize="11.5"
+                            Foreground="{StaticResource AccentSand}" Click="OpenStyleGalleryBtn_Click"
+                            ToolTip="查看 2026 美化设计 8 大流派实景对照图鉴（点卡可复制编号）"/>
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">

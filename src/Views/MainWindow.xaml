@@ -225,8 +225,22 @@
                         <StackPanel x:Name="CategoryChipsPanel" Orientation="Horizontal"/>
                     </ScrollViewer>
 
-                    <!-- Row 4: Contextual Smart Search, Multi-Select Bar & Persistent Playbook Next-Step Strip (0px when idle) -->
+                    <!-- Row 4: Contextual Smart Search, Design Style Gallery Strip, Multi-Select Bar & Persistent Playbook Next-Step Strip (0px when idle) -->
                     <StackPanel Grid.Row="4">
+                        <!-- Contextual Design Style Gallery Strip (visible only in 🎨 美化设计 category) -->
+                        <Border x:Name="DesignGalleryBanner" Visibility="Collapsed"
+                                Background="#152233" BorderBrush="#2F5280" BorderThickness="1"
+                                CornerRadius="8" Padding="9,6" Margin="0,0,0,8">
+                            <DockPanel LastChildFill="True">
+                                <Button DockPanel.Dock="Right" Content="🖼 打开实景图鉴" Style="{StaticResource AmberBtn}"
+                                        Padding="9,3.5" FontSize="11" Margin="8,0,0,0" Click="OpenStyleGalleryBtn_Click"
+                                        ToolTip="查看 1–8 跨媒介美学流派 2×2 实景样板图与中文速查卡"/>
+                                <TextBlock Text="🎨 8 大流派实景对照图鉴（1–8 看图选风 · 点卡可复制编号）"
+                                           Foreground="#D2E3FC" FontSize="11.5" FontWeight="SemiBold"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                        </Border>
+
                         <!-- Smart Thinking Search Banner (0px when idle or plain literal search) -->
                         <Border x:Name="SmartSearchBanner" Visibility="Collapsed"
                                 Background="#142132" BorderBrush="#345A8A" BorderThickness="1"
@@ -524,6 +538,11 @@
                                                                     Visibility="{Binding HasVariables, Converter={StaticResource BoolToVis}}"
                                                                     ToolTip="{Binding VariablesSummary}"/>
 
+                                                            <Button Content="🖼 流派图" Tag="{Binding}" Click="OpenCardStyleGallery_Click"
+                                                                    Style="{StaticResource PillBtn}" Padding="8,5" FontSize="11.5" Margin="0,0,6,2"
+                                                                    Visibility="{Binding HasStyleGallery, Converter={StaticResource BoolToVis}}"
+                                                                    ToolTip="打开 8 大美化流派实景对照图鉴（点卡可直接复制编号）"/>
+
                                                             <Button Content="提取正文" Tag="{Binding}" Click="ExtractCardLink_Click"
                                                                     Style="{StaticResource AmberBtn}" Padding="9,5" FontSize="11.5" Margin="0,0,6,2"
                                                                     Visibility="{Binding IsSocialLinkCard, Converter={StaticResource BoolToVis}}"
@@ -641,9 +660,12 @@
                                 <CheckBox DockPanel.Dock="Left" x:Name="AutoCollapsePasteCheck" Content="粘贴后自动收起" Foreground="{StaticResource TextSecondary}"
                                           FontSize="11.5" VerticalAlignment="Center" Checked="SettingsCheck_Changed" Unchecked="SettingsCheck_Changed"/>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <Button Content="导出MD" Style="{StaticResource GhostIconBtn}" Padding="7,3" FontSize="11" Click="ExportMdBtn_Click"/>
-                                    <Button Content="数据目录" Style="{StaticResource GhostIconBtn}" Padding="7,3" FontSize="11" Click="OpenDataDirBtn_Click"/>
-                                    <Button Content="刷新" Style="{StaticResource GhostIconBtn}" Padding="7,3" FontSize="11" Click="ReloadBtn_Click"/>
+                                    <Button Content="流派图鉴" Style="{StaticResource GhostIconBtn}" Padding="6,3" FontSize="11"
+                                            Foreground="{StaticResource AccentSand}" Click="OpenStyleGalleryBtn_Click"
+                                            ToolTip="查看 2026 美化设计 8 大流派实景对照图鉴"/>
+                                    <Button Content="导出MD" Style="{StaticResource GhostIconBtn}" Padding="6,3" FontSize="11" Click="ExportMdBtn_Click"/>
+                                    <Button Content="数据目录" Style="{StaticResource GhostIconBtn}" Padding="6,3" FontSize="11" Click="OpenDataDirBtn_Click"/>
+                                    <Button Content="刷新" Style="{StaticResource GhostIconBtn}" Padding="6,3" FontSize="11" Click="ReloadBtn_Click"/>
                                 </StackPanel>
                             </DockPanel>
                         </Grid>

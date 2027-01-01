@@ -39,6 +39,106 @@ public static class Win32Helper
     [DllImport("user32.dll")]
     public static extern bool IsWindow(IntPtr hWnd);
 
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint uFlags);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+
+    private const uint MONITOR_DEFAULTTONEAREST = 2;
+    private const uint SWP_NOZORDER = 0x0004;
+    private const uint SWP_NOACTIVATE = 0x0010;
+    private const int DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1 = 19;
+    private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+
+    public static IntPtr GetWindowMonitorHandle(Window window)
+    {
+        try
+        {
+            var hwnd = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+            return hwnd == IntPtr.Zero ? IntPtr.Zero : MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        }
+        catch { return IntPtr.Zero; }
+    }
+
+    public static void ApplyDarkTitleBar(Window window)
+    {
+        try
+        {
+            var hwnd = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+            if (hwnd == IntPtr.Zero) return;
+            int useDark = 1;
+            if (DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref useDark, sizeof(int)) != 0)
+                _ = DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1, ref useDark, sizeof(int));
+        }
+        catch { /* ignore on older Windows builds */ }
+    }
+
+    /// <summary>
+    /// Clamps (and optionally centers) a WPF window strictly inside its target monitor's physical work area using
+    /// per-monitor Win32 device coordinates (safe for mixed-DPI, negative secondary coordinates, and small screens).
+    /// </summary>
+    public static void ClampWindowOnMonitor(Window window, double desiredDipWidth, double desiredDipHeight, bool center)
+    {
+        try
+        {
+            var hwnd = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+            if (hwnd == IntPtr.Zero) return;
+
+            var screen = System.Windows.Forms.Screen.FromHandle(hwnd) ?? System.Windows.Forms.Screen.PrimaryScreen;
+            if (screen is null) return;
+
+            var wa = screen.WorkingArea; // physical device pixels of target monitor (supports negative coords)
+            uint dpi = GetDpiForWindow(hwnd);
+            double scale = dpi >= 48 ? dpi / 96.0 : 1.0;
+
+            int margin = Math.Min(16, Math.Max(0, Math.Min(wa.Width, wa.Height) / 16));
+            int availW = Math.Max(1, wa.Width - margin);
+            int availH = Math.Max(1, wa.Height - margin);
+            int maxPhysW = Math.Max(1, Math.Min(availW, (int)Math.Floor(wa.Width * 0.94)));
+            int maxPhysH = Math.Max(1, Math.Min(availH, (int)Math.Floor(wa.Height * 0.94)));
+
+            double maxDipW = Math.Max(1.0, maxPhysW / scale);
+            double maxDipH = Math.Max(1.0, maxPhysH / scale);
+            if (window.MinWidth > maxDipW) window.MinWidth = maxDipW;
+            if (window.MinHeight > maxDipH) window.MinHeight = maxDipH;
+
+            int targetPhysW = Math.Clamp((int)Math.Round(desiredDipWidth * scale), 1, maxPhysW);
+            int targetPhysH = Math.Clamp((int)Math.Round(desiredDipHeight * scale), 1, maxPhysH);
+
+            int desiredLeft;
+            int desiredTop;
+            if (center || !GetWindowRect(hwnd, out var cur))
+            {
+                desiredLeft = wa.Left + (wa.Width - targetPhysW) / 2;
+                desiredTop = wa.Top + (wa.Height - targetPhysH) / 2;
+            }
+            else
+            {
+                desiredLeft = cur.Left;
+                desiredTop = cur.Top;
+            }
+
+            int physLeft = Math.Clamp(desiredLeft, wa.Left, Math.Max(wa.Left, wa.Right - targetPhysW));
+            int physTop = Math.Clamp(desiredTop, wa.Top, Math.Max(wa.Top, wa.Bottom - targetPhysH));
+
+            SetWindowPos(hwnd, IntPtr.Zero, physLeft, physTop, targetPhysW, targetPhysH, SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+        catch { /* fallback to default placement */ }
+    }
+
     [DllImport("user32.dll")]
     public static extern bool IsIconic(IntPtr hWnd);
 
@@ -176,6 +276,23 @@ public static class Win32Helper
         try
         {
             Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"") { UseShellExecute = true });
+        }
+        catch { /* ignore */ }
+    }
+
+    public static void OpenSafeLocalFile(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !System.IO.File.Exists(path)) return;
+        var ext = System.IO.Path.GetExtension(path);
+        if (!ext.Equals(".png", StringComparison.OrdinalIgnoreCase) &&
+            !ext.Equals(".jpg", StringComparison.OrdinalIgnoreCase) &&
+            !ext.Equals(".jpeg", StringComparison.OrdinalIgnoreCase) &&
+            !ext.Equals(".webp", StringComparison.OrdinalIgnoreCase) &&
+            !ext.Equals(".md", StringComparison.OrdinalIgnoreCase))
+            return;
+        try
+        {
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
         }
         catch { /* ignore */ }
     }
